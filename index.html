@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>W13 平台治理與競合 — 讀物預習互動網頁</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    --bg: var(--background, #f8fafc);
+    --surface: var(--card, #ffffff);
+    --surface-2: var(--sidebar, #f1f5f9);
+    --text: var(--foreground, #0f172a);
+    --muted: var(--muted-foreground, #475569);
+    --line: var(--border, #e2e8f0);
+    --accent-col: var(--primary, #2563eb);
+    --b1: #2563eb; --b1-soft: rgba(37, 99, 235, 0.11);
+    --b2: #0d9488; --b2-soft: rgba(13, 148, 136, 0.11);
+    --b3: #d97706; --b3-soft: rgba(217, 119, 6, 0.12);
+    --b4: #dc2626; --b4-soft: rgba(220, 38, 38, 0.11);
+    --ok: #16a34a; --warn: #ea580c;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 15.5px;
+    line-height: 1.65;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body {
+      --bg: var(--background, #0f172a);
+      --surface: var(--card, #1e293b);
+      --surface-2: var(--sidebar, #0b1220);
+      --text: var(--foreground, #f1f5f9);
+      --muted: var(--muted-foreground, #94a3b8);
+      --line: var(--border, #334155);
+      --b1: #60a5fa; --b1-soft: rgba(96, 165, 250, 0.16);
+      --b2: #2dd4bf; --b2-soft: rgba(45, 212, 191, 0.16);
+      --b3: #fbbf24; --b3-soft: rgba(251, 191, 36, 0.16);
+      --b4: #f87171; --b4-soft: rgba(248, 113, 113, 0.16);
+    }
+  }
+
+  body.sheet-open { padding-bottom: 58vh; }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .topbar-inner {
+    max-width: 1320px; margin: 0 auto;
+    padding: 10px 16px 0;
+  }
+  .brand-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-bottom: 10px;
+  }
+  .brand-title { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+  .brand-sub { font-size: 12px; color: var(--muted); display: block; font-weight: 500; }
+
+  .controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .search-wrap { position: relative; }
+  .search-input {
+    width: 240px; padding: 7px 12px 7px 32px;
+    border-radius: 99px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--text);
+    font-size: 13.5px; outline: none;
+  }
+  .search-input:focus { border-color: var(--b1); background: var(--surface); }
+  .search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; color: var(--muted); pointer-events: none;
+  }
+  .search-toggle-btn {
+    display: none; width: 38px; height: 38px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+    cursor: pointer; font-size: 15px; align-items: center; justify-content: center;
+  }
+  .lang-btn {
+    padding: 7px 13px; border-radius: 99px;
+    border: 1.5px solid var(--b1); background: var(--b1-soft); color: var(--b1);
+    font-weight: 800; font-size: 13px; cursor: pointer; min-height: 36px;
+  }
+  .lang-btn:hover { opacity: 0.9; }
+
+  .search-results {
+    position: absolute; right: 0; top: calc(100% + 6px);
+    width: min(420px, 92vw); max-height: 62vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+    display: none; z-index: 60; padding: 6px;
+  }
+  .search-results.open { display: block; }
+  .sr-item {
+    display: block; width: 100%; text-align: left; border: 0; background: transparent;
+    padding: 9px 11px; border-radius: 9px; cursor: pointer; color: var(--text);
+  }
+  .sr-item:hover { background: var(--surface-2); }
+  .sr-meta { font-size: 12px; font-weight: 700; color: var(--b1); }
+  .sr-title { font-size: 14px; font-weight: 700; margin-top: 1px; }
+  .sr-snip { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Tabs */
+  .tabbar {
+    display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+    padding-bottom: 0;
+  }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 9px 14px; font-size: 14px; font-weight: 700;
+    white-space: nowrap; cursor: pointer; border-bottom: 3px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--b1); border-bottom-color: var(--b1); }
+
+  /* Main Container */
+  .main { max-width: 1320px; margin: 0 auto; padding: 18px 16px 40px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Cards & Shared UI */
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 18px; margin-bottom: 16px;
+  }
+  .section-h { font-size: 19px; font-weight: 800; margin-bottom: 10px; }
+  .sub-h { font-size: 15.5px; font-weight: 800; margin: 14px 0 6px; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 99px;
+    font-size: 12px; font-weight: 700;
+  }
+  .pill-b1 { background: var(--b1-soft); color: var(--b1); }
+  .pill-b2 { background: var(--b2-soft); color: var(--b2); }
+  .pill-b3 { background: var(--b3-soft); color: var(--b3); }
+  .pill-b4 { background: var(--b4-soft); color: var(--b4); }
+  .pill-ext {
+    background: rgba(139, 92, 246, 0.14); color: #7c3aed;
+    font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px;
+  }
+  @media (prefers-color-scheme: dark) { .pill-ext { color: #c4b5fd; } }
+
+  .btn {
+    padding: 7px 13px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--text); font-size: 13px;
+    font-weight: 700; cursor: pointer; min-height: 36px;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--b1); color: #ffffff; border-color: var(--b1); }
+  .btn-primary:hover { opacity: 0.92; background: var(--b1); }
+  .btn-ok { background: rgba(22,163,74,0.14); color: var(--ok); border-color: var(--ok); }
+  .btn-warn { background: rgba(234,88,12,0.14); color: var(--warn); border-color: var(--warn); }
+  .btn-sm { padding: 4px 10px; font-size: 12.5px; min-height: 30px; }
+
+  .jump-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--b1); font-size: 12.5px;
+    font-weight: 700; cursor: pointer; margin: 4px 6px 0 0;
+  }
+  .jump-link:hover { border-color: var(--b1); }
+
+  /* Overview */
+  .thesis-box {
+    border-left: 5px solid var(--b1);
+    background: var(--b1-soft);
+    padding: 16px 18px; border-radius: 12px; margin-bottom: 16px;
+  }
+  .thesis-kicker { font-size: 12px; font-weight: 800; color: var(--b1); letter-spacing: 0.6px; }
+  .thesis-text { font-size: 17px; font-weight: 800; margin-top: 4px; line-height: 1.5; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px;
+  }
+  .stat-val { font-size: 20px; font-weight: 900; }
+  .stat-lbl { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .table-wrap { overflow-x: auto; }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 600px; }
+  table.cmp th, table.cmp td {
+    border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top;
+  }
+  table.cmp th { background: var(--surface-2); font-weight: 800; }
+
+  /* Mind Map Layout */
+  .mm-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-bottom: 12px;
+  }
+  .mm-legend {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto;
+  }
+  .mm-shell {
+    display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px;
+    align-items: start;
+  }
+  .mm-stage {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; overflow: auto; height: 640px;
+    position: relative; cursor: grab;
+  }
+  .mm-stage:active { cursor: grabbing; }
+  .mm-detail {
+    position: sticky; top: 118px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px; max-height: calc(100vh - 138px);
+    overflow-y: auto;
+  }
+  .sheet-handle { display: none; }
+
+  .ce-block {
+    padding: 10px 12px; border-radius: 10px; margin: 8px 0;
+    background: var(--surface-2); font-size: 14.5px;
+  }
+  .ce-block.cause { border-left: 4px solid var(--b2); }
+  .ce-block.point { border-left: 4px solid var(--b1); }
+  .ce-block.effect { border-left: 4px solid var(--b4); }
+  .ce-block.plain { border-left: 4px solid #7c3aed; background: rgba(139,92,246,0.07); }
+  .ce-block.ask { border-left: 4px solid var(--b3); background: var(--b3-soft); }
+  .ce-lbl { font-size: 12.5px; font-weight: 800; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+
+  /* Causal Chain */
+  .phase-group { margin-bottom: 20px; }
+  .phase-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 16px; font-weight: 800; margin-bottom: 10px;
+  }
+  .step-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-left: 4px solid var(--b1); border-radius: 12px;
+    padding: 13px 15px; margin-bottom: 10px;
+  }
+  .step-num { font-size: 12px; font-weight: 900; color: var(--muted); }
+  .step-title { font-size: 15.5px; font-weight: 800; margin: 2px 0 5px; }
+
+  /* Cases */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .filter-btn.active { background: var(--b1); color: #fff; border-color: var(--b1); }
+  .case-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .case-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .case-flow { font-size: 14px; display: grid; gap: 6px; }
+  .case-flow div { padding: 7px 10px; border-radius: 8px; background: var(--surface-2); }
+
+  /* Calculators */
+  .calc-row { margin: 12px 0; }
+  .calc-row label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .calc-row input[type="range"] { width: 100%; accent-color: var(--b1); }
+  .calc-out {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    margin-top: 14px;
+  }
+  .out-box { background: var(--surface-2); border-radius: 10px; padding: 12px; text-align: center; }
+  .out-num { font-size: 20px; font-weight: 900; }
+  .out-lbl { font-size: 12px; color: var(--muted); }
+  .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .check-item {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px;
+  }
+
+  /* Quiz */
+  .quiz-stats {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .q-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px; margin-bottom: 12px;
+  }
+  .q-opts { display: grid; gap: 7px; margin: 10px 0; }
+  .q-opt {
+    text-align: left; padding: 9px 12px; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--text); cursor: pointer; font-size: 14.5px;
+  }
+  .q-opt.selected { border-color: var(--b1); background: var(--b1-soft); font-weight: 700; }
+  .q-ans {
+    display: none; margin-top: 10px; padding: 12px; border-radius: 10px;
+    background: var(--surface-2); border-left: 4px solid var(--ok); font-size: 14.5px;
+  }
+  .q-ans.show { display: block; }
+  .q-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+
+  /* Glossary */
+  .gloss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .gloss-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px;
+  }
+  .gloss-term { font-size: 16px; font-weight: 800; }
+  .gloss-en { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+
+  /* Footer */
+  .footer {
+    max-width: 1320px; margin: 0 auto; padding: 16px;
+    border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted);
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--b1); }
+
+  /* Responsive Mobile <= 900px */
+  @media (max-width: 900px) {
+    .mm-shell { grid-template-columns: 1fr; }
+    .mm-stage { height: 56vh; }
+    .mm-detail {
+      position: fixed; left: 0; right: 0; bottom: 0; top: auto;
+      z-index: 50; max-height: 56vh; border-radius: 18px 18px 0 0;
+      box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.24);
+      transform: translateY(100%); transition: transform 0.22s ease;
+    }
+    .mm-detail.open { transform: translateY(0); }
+    .sheet-handle {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line);
+    }
+    .desktop-branch-badge { display: none; }
+    .grid-2, .case-grid, .gloss-grid, .check-grid { grid-template-columns: 1fr; }
+    .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .calc-out { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .search-input { display: none; width: 170px; }
+    .search-wrap.mobile-open .search-input { display: block; position: absolute; right: 44px; top: 0; width: 210px; z-index: 65; }
+    .search-wrap.mobile-open .search-icon { display: block; left: -200px; }
+    .search-icon { display: none; }
+    .search-toggle-btn { display: inline-flex; }
+    .brand-title { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div>
+        <div class="brand-title" id="brandTitle">W13 平台治理與競合：預習互動導讀</div>
+        <span class="brand-sub" id="brandSub">PR Ch8 × Hagiu &amp; Wright (2013) × Zhu &amp; Liu (2015) × X Fire Case (A)</span>
+      </div>
+      <div class="controls">
+        <div class="search-wrap" id="searchWrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="search" class="search-input" id="globalSearch" autocomplete="off" />
+          <button type="button" class="search-toggle-btn" id="searchToggleBtn" aria-label="Search">🔍</button>
+          <div class="search-results" id="searchResults" role="listbox"></div>
+        </div>
+        <button type="button" class="lang-btn" id="langBtn">EN</button>
+      </div>
+    </div>
+    <nav class="tabbar" id="tabbar" role="tablist"></nav>
+  </div>
+</header>
+
+<main class="main">
+  <section id="view-overview" class="view" role="tabpanel"></section>
+  <section id="view-mindmap" class="view" role="tabpanel">
+    <div class="mm-toolbar" id="mmToolbar"></div>
+    <div class="mm-shell">
+      <div class="mm-stage" id="mmStage">
+        <svg id="mmSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <aside class="mm-detail" id="mmDetail" aria-live="polite"></aside>
+    </div>
+  </section>
+  <section id="view-causal" class="view" role="tabpanel"></section>
+  <section id="view-cases" class="view" role="tabpanel"></section>
+  <section id="view-calc" class="view" role="tabpanel"></section>
+  <section id="view-quiz" class="view" role="tabpanel"></section>
+  <section id="view-glossary" class="view" role="tabpanel"></section>
+</main>
+
+<footer class="footer" id="siteFooter"></footer>
+<script>
+const UI = {
+  brandTitle: { zh: "W13 平台治理與競合：預習互動導讀", en: "W13 Platform Governance & Frenemies: Study Guide" },
+  brandSub: { zh: "PR Ch8 × Hagiu & Wright (2013) × Zhu & Liu (2015) × X Fire 個案 (A)", en: "PR Ch8 × Hagiu & Wright (2013) × Zhu & Liu (2015) × X Fire Case (A)" },
+  searchPh: { zh: "全站搜尋（中／英文皆可）...", en: "Search all tabs (ZH / EN)..." },
+  noSearch: { zh: "找不到符合項目，試試其他關鍵字（如 MAP、FBA、Keurig、Zappos）", en: "No matches found. Try MAP, FBA, Keurig, or Zappos." },
+  tabs: [
+    { id: "overview", zh: "總覽", en: "Overview" },
+    { id: "mindmap", zh: "心智圖", en: "Mind Map" },
+    { id: "causal", zh: "因果主線", en: "Causal Chain" },
+    { id: "cases", zh: "案例背景", en: "Cases" },
+    { id: "calc", zh: "動手算", en: "Simulators" },
+    { id: "quiz", zh: "分級問答", en: "Quiz" },
+    { id: "glossary", zh: "名詞解釋", en: "Glossary" }
+  ],
+  branches: {
+    b1: { zh: "PR Ch8 平台治理", en: "PR Ch8 Governance" },
+    b2: { zh: "Hagiu & Wright 轉售商 vs 平台", en: "Reseller vs MSP" },
+    b3: { zh: "Zhu & Liu 平台攻擊夥伴", en: "Platforms Attack" },
+    b4: { zh: "X Fire 個案與防禦", en: "X Fire Defense" }
+  },
+  mm: {
+    expandAll: { zh: "全部展開", en: "Expand All" },
+    lv1Only: { zh: "只看第一層", en: "Level 1 Only" },
+    fit: { zh: "符合寬度", en: "Fit Width" },
+    cause: { zh: "↑ 前因（為什麼會這樣）", en: "↑ Cause (Why It Happens)" },
+    point: { zh: "● 核心重點（原文轉述）", en: "● Key Point (Paraphrased)" },
+    effect: { zh: "↓ 後果（接著發生什麼）", en: "↓ Effect (What Follows)" },
+    plain: { zh: "白話說", en: "Plain English" },
+    extBadge: { zh: "延伸理解", en: "Extended Insight" },
+    ask: { zh: "老師上課可能問", en: "Likely Class Question" },
+    related: { zh: "相關節點跳轉", en: "Related Nodes" },
+    closeSheet: { zh: "收合詳情", en: "Close" },
+    hint: { zh: "點擊左側節點看「前因 → 重點 → 後果」；點節點右緣 ＋／－ 可單獨展開或收合。", en: "Click a node for Cause → Point → Effect; click +/− on node edge to toggle branch." }
+  },
+  footer: {
+    zh: "<strong>個人課前預習筆記（非商用／非公開轉載）</strong>｜本頁內容皆以白話轉述整理，標註「延伸理解」處為輔助直覺之生活類比與試算模型。<br><strong>文獻出處：</strong>(1) Parker, G. G., Van Alstyne, M. W., &amp; Choudary, S. P. (2016). <em>Platform Revolution</em>, Ch. 8: Governance. W. W. Norton. ｜ (2) Hagiu, A., &amp; Wright, J. (2013). Do You Really Want to Be an eBay? <em>Harvard Business Review</em>, 91(3), 102–108. ｜ (3) Zhu, F., &amp; Liu, Q. (2015). Competition When Platforms Attack (Idea Watch). <em>Harvard Business Review</em>, 93(10), 30–31. ｜ (4) Zhu, F., &amp; Acocella, A. (2019). <em>X Fire Paintball &amp; Airsoft: Is Amazon a Friend or Foe? (A)</em>. HBS Case 9-617-046 (僅供修課個人預習研讀，依版權聲明不得重製或散佈原檔)。",
+    en: "<strong>Personal Study Notes (Non-commercial)</strong>｜All concepts are paraphrased for study; items tagged <em>Extended Insight</em> are intuitive analogies and interactive models beyond source text.<br><strong>Citations:</strong> (1) Parker, Van Alstyne, &amp; Choudary (2016), <em>Platform Revolution</em>, Ch. 8. ｜ (2) Hagiu &amp; Wright (2013), <em>Do You Really Want to Be an eBay?</em>, HBR 91(3), 102–108. ｜ (3) Zhu &amp; Liu (2015), <em>Competition When Platforms Attack</em>, HBR 93(10), 30–31. ｜ (4) Zhu &amp; Acocella (2019), <em>X Fire Paintball &amp; Airsoft: Is Amazon a Friend or Foe? (A)</em>, HBS 9-617-046 (for personal course prep only; do not redistribute original PDF)."
+  }
+};
+
+const TREE_DATA = {
+  id: "root", branch: "b1",
+  label: { zh: "W13 平台治理與競合", en: "W13 Platform Governance" },
+  cause: {
+    zh: "平台經濟帶來龐大外部價值，但也伴隨市場失靈、商業模式錯配，以及平台「球員兼裁判」直接攻擊自家賣家的衝突。",
+    en: "Platform ecosystems generate huge external wealth, yet trigger market failures, model mismatches, and platform-vs-partner conflicts."
+  },
+  point: {
+    zh: "本週四篇讀物串起一條完整邏輯：PR Ch8 講平台如何靠良治做大生態系；Hagiu & Wright 釐清何時該當轉售商或平台；Zhu & Liu 實證揭露 Amazon 何時跨界搶單；X Fire 個案則考驗小賣家如何不對稱防禦。",
+    en: "Four readings form one arc: PR Ch8 covers governance; Hagiu & Wright frame Reseller vs. MSP choice; Zhu & Liu show when Amazon attacks; X Fire tests how a small seller defends itself."
+  },
+  effect: {
+    zh: "能從「平台方」與「第三方賣家」雙重視角診斷權力失衡，提出兼具理論根據與實務可行性的策略建議。",
+    en: "Equips you to diagnose power imbalances from both platform and complementor angles and craft grounded defensive moves."
+  },
+  plain: {
+    zh: "想像百貨公司（平台）同時經營專櫃（賣家）又開自營品牌：規則定得好大家一起賺，規則偏心就會爆發『房東搶房客生意』的戰爭。",
+    en: "Think of a mall that both rents booths to merchants and opens rival house stores—fair rules grow the pie; self-dealing sparks turf wars."
+  },
+  ask: {
+    zh: "為什麼本週把 PR Ch8（治理）和 Amazon vs. X Fire 放在同一週？兩者背後的張力是什麼？",
+    en: "Why are PR Ch8 (Governance) and the X Fire–Amazon case paired in the same week?"
+  },
+  related: ["pr8_self", "hw13_cont", "zl15_trig", "xf_strat"],
+  children: [
+    {
+      id: "pr8", branch: "b1",
+      label: { zh: "一、PR Ch8 平台治理", en: "PR Ch8 Governance" },
+      cause: {
+        zh: "平台的主要價值往往在企業外部由社群共創，而且外部網絡成長比內部快，放任不管或自私控制都會摧毀生態系。",
+        en: "Platforms create vast value externally where networks outpace internal growth; neglect or selfish control destroys the ecosystem."
+      },
+      point: {
+        zh: "治理就是一套決定「誰能參與、如何分潤、如何解衝突」的規則，目標是創造財富並公平分配給所有價值貢獻者。",
+        en: "Governance defines who participates, how value is divided, and how conflicts are resolved to fairly distribute created wealth."
+      },
+      effect: {
+        zh: "良好的治理能同時修補市場失靈並建立夥伴信任，讓生態系自我強化與演化。",
+        en: "Just governance fixes market failures, earns partner trust, and unlocks self-reinforcing ecosystem growth."
+      },
+      plain: {
+        zh: "治理不是當獨裁老闆管死大家，而是像設計一場公平好玩的球賽規則，讓球員願意持續上場拚表現。",
+        en: "Governance isn't micromanagement—it's designing fair game rules so players keep showing up and investing."
+      },
+      ask: {
+        zh: "治理與傳統企業的『公司治理（Corporate Governance）』最大的差別在哪裡？",
+        en: "How does platform governance differ from traditional finance-focused corporate governance?"
+      },
+      related: ["pr8_why", "pr8_fail", "pr8_tools", "pr8_self"],
+      children: [
+        {
+          id: "pr8_why", branch: "b1",
+          label: { zh: "平台如國家與三原則", en: "Platforms as States" },
+          cause: {
+            zh: "巨型平台規模堪比國家（如 FB 逾 15 億用戶、Google 佔歐美 64%–90% 搜尋、阿里年交易破兆人民幣），多邊利害關係極難平衡。",
+            en: "Giant platforms rival nation-states (FB 1.5B+ users, Google search, Alibaba trade), juggling misaligned multisided interests."
+          },
+          point: {
+            zh: "良治三原則：永遠為消費者創造價值、不濫權單方改規則、不貪奪超額財富。Keurig 2.0 掃描封殺副廠膠囊致銷量反跌 12%；反之新加坡李光耀以法治與反貪締造高成長（每降 1% 貪腐帶動 GDP +1.7%）。",
+            en: "Three rules: create consumer value, don't skew rules selfishly, don't grab excess share. Keurig 2.0's pod lockout dropped sales 12%, whereas Singapore's rule of law drove massive GDP growth."
+          },
+          effect: {
+            zh: "證明「公平的制度」比自然資源或短期獨占更能長期創造財富。",
+            en: "Shows just institutions create far more enduring wealth than raw assets or short-term power grabs."
+          },
+          plain: {
+            zh: "就像印表機硬鎖副廠墨水匣逼客人買貴的，短期以為多賺，結果大家氣到換牌子或上網學破解。",
+            en: "Like locking a printer against cheaper ink—users get furious, hack around it, or switch brands."
+          },
+          ask: {
+            zh: "Keurig 2.0 到底違反了哪三條治理原則？它原本可以怎麼做？",
+            en: "Which three governance rules did Keurig 2.0 violate, and what ecosystem path did it miss?"
+          },
+          related: ["pr8_self", "xf_map"]
+        },
+        {
+          id: "pr8_fail", branch: "b1",
+          label: { zh: "市場失靈與 Roth 槓桿", en: "Four Market Failures" },
+          cause: {
+            zh: "完全放任的自由市場無法保證公平互動，容易讓「好互動沒發生」或「壞互動頻傳」。",
+            en: "Unregulated free markets fail when good interactions don't happen or manipulative bad ones occur."
+          },
+          point: {
+            zh: "四大失靈：(1) 資訊不對稱（eBay 拼錯字古董啤酒 $304 變 $78,100；3,500 億美元假貨）；(2) 外部性與公共財（個資外洩、貢獻無回報）；(3) 獨占力（Zynga 坐大威脅 FB）；(4) 交易風險。對應 Alvin Roth 四大槓桿：安全性、厚度、減擁擠、排厭惡行為。",
+            en: "Four failures: info asymmetry (eBay $304→$78,100 ale; $350B fakes), externalities/public goods, monopoly power (Zynga), and risk. Roth's 4 levers: safety, thickness, low congestion, curbing repugnance."
+          },
+          effect: {
+            zh: "迫使治理焦點從「股東利益」擴大為「整體利害關係人價值」。",
+            en: "Forces governance beyond narrow shareholder return toward broad stakeholder value."
+          },
+          plain: {
+            zh: "菜市場如果沒人管偷斤減兩（資訊不對稱）、沒人管亂丟垃圾（負外部性），好攤販跟好客人都會跑光。",
+            en: "If a local market ignores rigged scales and littering, honest vendors and shoppers both leave."
+          },
+          ask: {
+            zh: "為什麼正外部性與公共財也會被視為市場設計要解決的『問題』？",
+            en: "Why are positive externalities and public goods treated as governance design problems?"
+          },
+          related: ["pr8_laws", "pr8_arch", "hw13_4f"]
+        },
+        {
+          id: "pr8_tools", branch: "b1",
+          label: { zh: "Lessig 四大治理工具", en: "Lessig's Four Tools" },
+          cause: {
+            zh: "單靠法律條文既昂貴又緩不濟急，平台需要多層次工具組合來塑造正向行為。",
+            en: "Legal rules alone are slow and costly; platforms need a multi-tool mix to guide ecosystem behavior."
+          },
+          point: {
+            zh: "借用憲法學者 Lessig 的四類工具：法律（明文規則）、規範（社群文化）、架構（程式碼演算法）、市場（誘因與保險），四者相互搭配。",
+            en: "Borrows Lessig's four control systems—Laws, Norms, Architecture, and Markets—working together."
+          },
+          effect: {
+            zh: "讓平台能同時從規則、心理習慣、系統防呆與經濟誘因四路並進。",
+            en: "Aligns rules, habits, code guardrails, and economic incentives simultaneously."
+          },
+          plain: {
+            zh: "就像防治吸菸：禁菸法（法律）、讓抽菸變不酷（規範）、裝空氣清淨機（架構）、課菸捐（市場）一起上才有效。",
+            en: "Just like curbing smoking: bans (law), stigma (norms), air filters (architecture), and tobacco taxes (markets)."
+          },
+          ask: {
+            zh: "請舉一個你常用的平台，說明它怎麼混用 Lessig 的四種治理工具？",
+            en: "How does a platform you use daily combine all four of Lessig's tools?"
+          },
+          related: ["pr8_laws", "pr8_norms", "pr8_arch", "pr8_mkt"],
+          children: [
+            {
+              id: "pr8_laws", branch: "b1",
+              label: { zh: "法律與回饋原則", en: "Explicit Laws" },
+              cause: {
+                zh: "國家法律常不追究平台對用戶不當行為的責任，平台須自訂明文條款來維護秩序。",
+                en: "Case law rarely holds platforms liable for user misdeeds, requiring explicit internal rules."
+              },
+              point: {
+                zh: "平台「法律」即服務條款與規則（如 Apple 6 裝置共享、Stack Overflow 公開積分權限解公共財）。關鍵原則：好行為給「快速公開」回饋；壞行為給「延遲不透明」懲罰（如交友網延遲抓跟蹤狂、對酸民隱身封禁）。",
+                en: "Explicit rules (Apple's 6-device cap, Stack Overflow points) align behavior. Rule of thumb: fast, open feedback for good acts; slow, opaque feedback for bad acts (e.g., shadow-banning trolls)."
+              },
+              effect: {
+                zh: "既能激勵正向貢獻，又能防止惡意份子摸清偵測門檻、換帳號重來。",
+                en: "Reinforces good contributions while preventing bad actors from reverse-engineering triggers."
+              },
+              plain: {
+                zh: "對好人立刻按讚發徽章；對亂版酸民別秒刪提醒他，而是讓他發文只有自己看得到，沒人理他就會自己走掉。",
+                en: "Reward helpers instantly; let trolls shout into a soundproof room so they leave instead of making new accounts."
+              },
+              ask: {
+                zh: "為什麼懲罰壞行為時『太透明、太即時』反而會失效？",
+                en: "Why can fast, transparent punishment backfire against bad actors?"
+              },
+              related: ["pr8_norms", "pr8_fail"]
+            },
+            {
+              id: "pr8_norms", branch: "b1",
+              label: { zh: "規範、行為設計與自治", en: "Community Norms" },
+              cause: {
+                zh: "單靠官方人工審查無法規模化（如 iStockphoto 創辦人每天審圖 16 小時），必須讓社群形成自我約束的文化。",
+                en: "Manual policing doesn't scale (iStockphoto's founder worked 16-hour days), making community culture essential."
+              },
+              point: {
+                zh: "結合三招：(1) 群眾策展與角色晉升（iStockphoto）；(2) Nir Eyal 行為設計循環「觸發 → 行動 → 變動獎賞 → 投入」（Pinterest）；(3) Ostrom 公共財自治原則（明確邊界、讓受影響者參與決策、漸進懲罰），如 eBay 用 Voices 計畫順利推行 Buy It Now（現佔 GMV 70%）。",
+                en: "Combines crowd curation (iStockphoto), Nir Eyal's Hook loop (Trigger→Action→Variable Reward→Investment, Pinterest), and Ostrom's self-governance (eBay Voices rolling out Buy It Now to 70% of GMV)."
+              },
+              effect: {
+                zh: "將單純的用戶轉化為願意共同維護品質的忠誠社群，大幅降低平台治理成本。",
+                en: "Turns users into self-policing stewards, lowering moderation cost while raising content quality."
+              },
+              plain: {
+                zh: "與其請一百個糾察隊，不如讓資深熱心成員升級當版主，改版前先問大家意見再小範圍試跑。",
+                en: "Instead of hiring armies of moderators, promote veteran contributors and pilot rule changes with community voices."
+              },
+              ask: {
+                zh: "eBay 當年推一口價（Buy It Now）惹怒賣家，Jeff Jordan 用了哪些 Ostrom 原則化解衝突？",
+                en: "How did eBay use Ostrom's principles when sellers resisted fixed-price Buy It Now listings?"
+              },
+              related: ["pr8_laws", "pr8_self"]
+            },
+            {
+              id: "pr8_arch", branch: "b1",
+              label: { zh: "程式碼與區塊鏈架構", en: "Code Architecture" },
+              cause: {
+                zh: "人為套利、高頻搶單與資訊落差屬於結構性漏洞，靠道德勸說難以根治。",
+                en: "Arbitrage, high-speed front-running, and asymmetric risk stem from structural friction that norms alone can't fix."
+              },
+              point: {
+                zh: "演算法系統能自我強化並除弊：Zopa 用非傳統數據將違約率從 0.6% 降到 0.2%；eBay 拼字輔助消滅撿漏套利者；IEX 精準排程化解高頻交易不公。區塊鏈與智能合約則實現無中央守門人的去中心化治理，連平台自身壟斷也能解決。",
+                en: "Code self-improves and levels playing fields: Zopa cut defaults from 0.6% to 0.2%, eBay's spell-check ended typo arbitrage, IEX neutralized HFT. Blockchain smart contracts remove gatekeepers and platform monopoly."
+              },
+              effect: {
+                zh: "治理有時須果斷犧牲少數套利者（如拼字黃牛），以換取整體生態系的公平與健康。",
+                en: "Healthy architecture may intentionally disenfranchise arbitrageurs to protect overall ecosystem fairness."
+              },
+              plain: {
+                zh: "與其叫大家別買錯字拍賣品，不如系統直接自動跳出『你是不是想打 Louis Vuitton』，從源頭把漏洞補起來。",
+                en: "Rather than scolding typo-hunters, auto-correct listings in code so the loophole vanishes."
+              },
+              ask: {
+                zh: "為什麼作者說中本聰的區塊鏈能解決多數平台解決不了的『平台自身壟斷問題』？",
+                en: "Why does blockchain address the monopoly power of the platform itself?"
+              },
+              related: ["pr8_fail", "xf_map"]
+            },
+            {
+              id: "pr8_mkt", branch: "b1",
+              label: { zh: "社會貨幣、IP與保險", en: "Market Incentives" },
+              cause: {
+                zh: "參與者不只在乎金錢，也害怕創意被平台抄走或交易出事沒保障而不敢上線。",
+                en: "Participants respond to non-cash motivation and hesitate when facing IP expropriation or downside transaction risk."
+              },
+              point: {
+                zh: "用「樂趣、名聲、財富」與社會貨幣調控生態：SAP 以積分捐公益省下 600–800 萬美元客服費、推 CRM 雙倍積分實施「擴張性貨幣政策」；提前 18–24 個月公開路線圖＋合理收購化解 IP 疑慮；以保險分攤風險（信用卡 $50 上限、Airbnb 百萬保障、Uber 保險）反而大幅放大交易量。",
+                en: "Social currency drives Fun/Fame/Fortune (SAP saved $6–8M & doubled CRM points as monetary expansion). SAP's 18–24 mo roadmap + fair buyouts protect IP; risk pooling (credit card $50 cap, Airbnb $1M) boosts volume."
+              },
+              effect: {
+                zh: "主動替參與者分擔風險與保障創新回報，平台自己反而賺得更多。",
+                en: "Absorbing participant risk and honoring partner IP expands total platform volume and wealth."
+              },
+              plain: {
+                zh: "當年銀行死命反對信用卡盜刷免責上限，結果強制上路後大家更敢刷卡，銀行賺的手續費遠大於賠掉的盜刷款。",
+                en: "Banks fought the $50 credit-card fraud cap—yet once shoppers stopped fearing fraud, card spending exploded."
+              },
+              ask: {
+                zh: "SAP 的 18–24 個月路線圖如何像「類專利保護」一樣鼓勵外部開發者？跟 Amazon 對待賣家有何對比？",
+                en: "How does SAP's 18–24 month roadmap act as a metaphorical patent, and how does it contrast with Amazon?"
+              },
+              related: ["pr8_self", "zl15_data"]
+            }
+          ]
+        },
+        {
+          id: "pr8_self", branch: "b1",
+          label: { zh: "自我治理與動態演化", en: "Self-Governance" },
+          cause: {
+            zh: "國王常愛訂規則卻不遵守；當平台內部部門各自為政，或決策總偏袒自家業務時，夥伴終將離去。",
+            en: "Rulemakers often ignore their own rules; siloed departments and biased self-dealing alienate external partners."
+          },
+          point: {
+            zh: "兩大自我治理原則：(1) 內部透明：Bezos（Yegge Rant）強制所有團隊以可外部化 API 互通催生 AWS，反觀 Sony 穀倉化敗給 Apple；(2) 外部參與：Intel 獨立設 IAL（築起中國牆）推動 USB 聯盟。且治理永不完美，須「自我設計（Design for Self-Design）」，衝突時偏向未來新價值而非守舊資產。",
+            en: "Two pillars: Internal Transparency (Bezos's API mandate spawned AWS; siloed Sony lost to Apple) and Participation (Intel's neutral IAL unit with a Chinese wall built USB). Evolve via Design for Self-Design favoring future value."
+          },
+          effect: {
+            zh: "公平透過「願意分享創意」與「有效配置資源」兩條路徑直接創造更多財富。",
+            en: "Fairness generates wealth via two mechanisms: richer idea sharing and wiser resource allocation."
+          },
+          plain: {
+            zh: "如果裁判跟其中一隊穿同一件球衣又不設防火牆，別隊遲早退賽；Intel 故意把 USB 團隊獨立出來當公正公證人，大家才敢一起押寶。",
+            en: "If the referee plays for one team without a firewall, others quit; Intel built an independent referee (IAL) so rivals trusted USB."
+          },
+          ask: {
+            zh: "如果 Amazon 套用 Intel IAL 的自我治理十原則，它對待 X Fire 的做法會有哪些根本改變？",
+            en: "If Amazon followed Intel IAL's self-governance rules, how would its behavior toward X Fire change?"
+          },
+          related: ["zl15_data", "xf_map"]
+        }
+      ]
+    },
+    {
+      id: "hw13", branch: "b2",
+      label: { zh: "二、轉售商 vs 平台", en: "Reseller vs Marketplace" },
+      cause: {
+        zh: "eBay 與淘寶的高毛利引爆「多邊平台泡沫」，許多創業者盲目套用市集模式，結果一波波倒閉或被迫轉型。",
+        en: "High margins at eBay and Taobao triggered an MSP bubble, luring firms into marketplace models where reselling fit better."
+      },
+      point: {
+        zh: "Hagiu & Wright (2013) 指出中介者並非二選一，而是位於「純轉售商（買斷控價履約）」到「純多邊平台（只媒合不擁貨）」的連續光譜上，位置取決於對交易的控制程度。",
+        en: "Intermediaries sit on a continuum from pure Reseller (owns inventory & controls price/fulfillment) to pure MSP (pure matchmaker), defined by transaction control."
+      },
+      effect: {
+        zh: "幫助企業判斷自己該往光譜哪端移動，以及何時採混合模式（如 Amazon 依品類同時扮演兩者）。",
+        en: "Clarifies where a firm belongs on the spectrum—or how to blend both models like Amazon."
+      },
+      plain: {
+        zh: "開超市進貨自己賣（轉售商）賺差價但壓資金；開夜市收攤位費（平台）輕資產但管不到攤商品質，沒有哪一種永遠比較好。",
+        en: "A supermarket buys stock and controls shelves (reseller); a night market rents stalls (MSP). Neither wins everywhere."
+      },
+      ask: {
+        zh: "為什麼很多新創看到 eBay 很賺錢就想當平台，最後卻失敗收場？",
+        en: "Why did imitating eBay's marketplace model lead to failures in categories like patents and shoes?"
+      },
+      related: ["hw13_cont", "hw13_4f", "hw13_dyn"],
+      children: [
+        {
+          id: "hw13_cont", branch: "b2",
+          label: { zh: "控制度光譜與混合模式", en: "Control Continuum" },
+          cause: {
+            zh: "不同品類在定價、陳列、履約與售後的需求截然不同，純一模式常顧此失彼。",
+            en: "Categories vary sharply in pricing, presentation, and fulfillment needs."
+          },
+          point: {
+            zh: "光譜從左（純轉售商：Costco、Walmart、Zappos、Netflix、iTunes）到右（純平台：eBay、Taobao、App Store、Lyft）。Amazon 居中採混合模式：高需求爆品自營轉售，長尾商品給第三方賣家（2011 年佔 30%，至 2016 年升至 50%）。",
+            en: "Spectrum spans pure resellers (Costco, Zappos, iTunes) to pure MSPs (eBay, App Store). Amazon blends both—reselling high-demand hits while running an MSP for long-tail goods."
+          },
+          effect: {
+            zh: "解釋了 Amazon 同時身為「平台房東」又當「自營大賣家」的結構根源。",
+            en: "Explains the structural root of Amazon acting as both platform host and first-party rival."
+          },
+          plain: {
+            zh: "Amazon 把「好賣的暢銷書」自己批來賣賺規模，把「冷門怪書」丟給小賣家擺攤抽成，兩邊好處通吃。",
+            en: "Amazon stocks bestsellers itself for scale, while letting third-party sellers carry niche items for a commission."
+          },
+          ask: {
+            zh: "為什麼 Apple 在 iTunes 偏向轉售商，在 App Store 卻改用多邊平台模式？",
+            en: "Why did Apple run iTunes close to a reseller model but build the App Store as an MSP?"
+          },
+          related: ["hw13_4f", "zl15_trig"]
+        },
+        {
+          id: "hw13_4f", branch: "b2",
+          label: { zh: "選擇模式的四大因素", en: "Four Model Factors" },
+          cause: {
+            zh: "企業必須判斷「多一點控制權」究竟能不能創造或榨取顯著更高的價值。",
+            en: "Firms must test whether tighter transaction control creates or captures materially more value."
+          },
+          point: {
+            zh: "四大判斷因素：(1) 規模經濟（高需求品由大轉售商賣更省，長尾留給平台）；(2) 聚合效應（打包搭售與互補定價，如 Intellectual Ventures 打包專利、Comcast 綁頻道、iTunes 低價歌賣高利 iPod）；(3) 買賣雙方體驗（Zappos 轉自營顧退貨配送；Gazelle 收購二手電子幫散戶省事）；(4) 市場失靈（品質不確定如 SellaBand 眾籌失敗、議價不對稱如小專利人對大企業）。",
+            en: "Four factors: (1) Scale effects (hits vs. long tail); (2) Aggregation/bundling (IV patents, iTunes+iPod, Comcast); (3) Buyer/seller experience (Zappos, Gazelle); (4) Market failures & bargaining asymmetry (SellaBand, IV)."
+          },
+          effect: {
+            zh: "文末提出 6 個自檢問題：只要任一題答「是」，轉售商或混合模式就比純平台更有利。",
+            en: "Yields 6 diagnostic questions: answering 'yes' to any favors reselling or a hybrid over a pure MSP."
+          },
+          plain: {
+            zh: "東西要『湊整包才值錢』、『散戶不懂怎麼賣』或『客人超在意退貨跟品質保障』時，自己買進來管好體驗比開拍賣場強得多。",
+            en: "When bundles beat singles, sellers lack savvy, or buyers demand guaranteed service, owning the transaction beats pure matchmaking."
+          },
+          ask: {
+            zh: "套用 Hagiu & Wright 的四因素，X Fire 的實體專業店和獨家套組為什麼有不被純平台取代的價值？",
+            en: "Using Hagiu & Wright's four factors, why can X Fire's pro shop and bundles resist pure-platform disintermediation?"
+          },
+          related: ["xf_strat", "pr8_fail"]
+        },
+        {
+          id: "hw13_dyn", branch: "b2",
+          label: { zh: "階段轉換與反向顛覆", en: "Staging Model Shifts" },
+          cause: {
+            zh: "理想終點常受限於初期的「雞生蛋難題」或「資金不足」，無法一步到位。",
+            en: "Catch-22 launch hurdles or scarce capital often prevent starting at the long-run optimal model."
+          },
+          point: {
+            zh: "兩類過渡策略：(1) 先轉售再平台（Amazon 先賣書養買家再開放 Marketplace；Karma 先買斷驗概念）；(2) 缺資金先平台再轉售（中國國美／蘇寧初期租櫃位給品牌商快速展店）。且顛覆非單向：除平台顛覆傳統中介外，也出現「反向顛覆」（Gazelle 等新創轉售商切入 eBay 服務不擅拍賣的散戶；Li & Fung 憑需求聚合屹立不搖）。",
+            en: "Two paths: start Reseller→MSP to beat catch-22 (Amazon, Karma), or MSP→Reseller when short on capital (Gome). Disruption goes both ways: reverse disrupters like Gazelle challenge MSPs, while aggregators like Li & Fung thrive."
+          },
+          effect: {
+            zh: "提醒管理者：商業模式隨競爭演變必須動態重評，既要防平台顛覆，也能反過來在巨頭平台縫隙中靠「專業體驗＋聚合」反向突圍。",
+            en: "Warns managers to reevaluate positioning dynamically—showing how focused resellers can carve durable niches beside giant MSPs."
+          },
+          plain: {
+            zh: "大平台不是無敵黑洞！像 Gazelle 反而靠「把二手手機估價收購再丟去 eBay 賣」賺錢，因為一般人懶得跟專業賣家拚拍賣。",
+            en: "Giant marketplaces aren't invincible—Gazelle profits by buying used phones from busy consumers and reselling them on eBay."
+          },
+          ask: {
+            zh: "什麼是「反向顛覆（Reverse Disruption）」？這對 X Fire 面對 Amazon 有什麼啟發？",
+            en: "What is reverse disruption, and what does it imply for X Fire competing alongside Amazon?"
+          },
+          related: ["hw13_4f", "xf_strat"]
+        }
+      ]
+    },
+    {
+      id: "zl15", branch: "b3",
+      label: { zh: "三、平台何時攻擊夥伴", en: "When Platforms Attack" },
+      cause: {
+        zh: "數位平台握有全站即時交易數據，常把市集當成「免費實驗室」，先讓第三方創新測市場，再挑最肥的果實自己摘。",
+        en: "Digital platforms see live transaction data and can treat their marketplace as a lab to cherry-pick winning products."
+      },
+      point: {
+        zh: "Zhu & Liu (2015) 追蹤 Amazon 16.4 萬項純第三方商品，證實平台確會系統性切入表現優異的夥伴市場（類似 Twitter 封殺 Meerkat 推 Periscope、Apple 把手電筒／天氣 App 收編進系統）。",
+        en: "Tracking 164,000 third-party-only items on Amazon, Zhu & Liu prove systematic platform entry into top-performing partner spaces—echoing Twitter/Meerkat and Apple OS absorption."
+      },
+      effect: {
+        zh: "短期雖因免運降低消費者總成本，但長期會打擊小賣家創新與上架意願，形成「亦友亦敵（Frenemy）」的結構張力。",
+        en: "Lowers short-term consumer shipping costs, yet discourages affected small sellers from innovating or growing on the platform."
+      },
+      plain: {
+        zh: "就像你去市集研發出爆紅雞排，房東看著收銀機報表，半年後就在門口開一間更便宜的自營雞排店還把你招牌擠到巷尾。",
+        en: "You invent a hit snack at a food court; the landlord reads your sales logs and opens a cheaper house stall right at the entrance."
+      },
+      ask: {
+        zh: "如果 Amazon 切入自營會讓消費者總花費下降，為什麼學者還是擔心這種行為的長期後果？",
+        en: "If Amazon's entry reduces consumer shipping costs, why do researchers worry about long-run ecosystem harm?"
+      },
+      related: ["zl15_data", "zl15_trig", "zl15_def"],
+      children: [
+        {
+          id: "zl15_data", branch: "b3",
+          label: { zh: "16.4 萬商品實證證據", en: "Amazon Entry Data" },
+          cause: {
+            zh: "過去賣家控訴 Amazon 搶生意多半只是零星傳聞，缺乏大規模數據檢驗其動機究竟是「拯救爛服務」還是「收割熱銷品」。",
+            en: "Claims of Amazon poaching were once anecdotal; data was needed to test benevolent policing vs. profit cherry-picking."
+          },
+          point: {
+            zh: "2013 年 6 月至 2014 年 4 月短短 10 個月內，Amazon 切入了 3%（約 5,000 項）原本純屬第三方的商品；被切入商品原先顧客評價普遍良好，證明動機不是補救爛客服，而是鎖定熱賣品。且 Amazon 自營經常成為搜尋預設賣家，即使別家更便宜（如蠟筆案例）。",
+            en: "In just 10 months (Jun 2013–Apr 2014), Amazon entered 3% (~5,000) of 164k 3P items. Pre-entry reviews were strong—ruling out poor service—and Amazon often grabbed default visibility even at higher prices."
+          },
+          effect: {
+            zh: "受衝擊的小賣家在 Amazon 上擴張業務的意願明顯受挫。",
+            en: "Affected small sellers scale back growth and product introductions on Amazon Marketplace."
+          },
+          plain: {
+            zh: "10 個月就切入 3% 聽起來不多，但放大到數年且專挑「最賺錢的那批」，對賣家來說幾乎等於誰賣得好誰先中槍。",
+            en: "3% in 10 months sounds tiny—until you realize it specifically targets your bestsellers."
+          },
+          ask: {
+            zh: "研究者怎麼排除「Amazon 是為了幫消費者淘汰爛賣家才親自下場賣」這個假說？",
+            en: "How did Zhu & Liu rule out the hypothesis that Amazon only entered to fix poor third-party customer service?"
+          },
+          related: ["zl15_trig", "xf_map"]
+        },
+        {
+          id: "zl15_trig", branch: "b3",
+          label: { zh: "Amazon 切入五大訊號", en: "Five Entry Triggers" },
+          cause: {
+            zh: "Amazon 無法也不必自營全站所有商品，必然挑邊際利潤最高、進貨與履約最容易的標的下手。",
+            en: "Amazon cannot stock everything, so it targets items with the highest margin and easiest sourcing."
+          },
+          point: {
+            zh: "實證發現 Amazon 更可能切入：(1) 同類中需求強；(2) 多家第三方都在賣（代表原廠容易進貨）；(3) 運費低（配合 Prime 免運最划算）；(4) 價格相對高（毛利空間大）；(5) 顧客評價高。反之，**賣家已使用 FBA 的品類，Amazon 較不傾向直接切入**！",
+            en: "Entry rises with (1) strong demand, (2) many 3P sellers (easy sourcing), (3) low shipping cost, (4) higher price, and (5) high ratings—but is LESS likely when sellers use FBA."
+          },
+          effect: {
+            zh: "這五項特徵成了第三方賣家的「風險雷達」，讓賣家能反推如何避開 Amazon 狩獵區。",
+            en: "Acts as a risk radar letting complementors intentionally position outside Amazon's strike zone."
+          },
+          plain: {
+            zh: "好賣、單價高、輕巧好寄、大家都能批到貨的商品最危險；但如果你用 FBA，Amazon 已經爽賺抽成加物流費，就比較懶得自己囤貨跟你搶。",
+            en: "Light, pricey, popular items from open wholesalers are prime targets; using FBA lets Amazon earn fees without inventory risk."
+          },
+          ask: {
+            zh: "為什麼第三方賣家使用 FBA 反而會降低 Amazon 直接進場自營的機率？",
+            en: "Why does adopting Fulfillment by Amazon (FBA) reduce the likelihood of Amazon's direct entry?"
+          },
+          related: ["zl15_def", "xf_strat"]
+        },
+        {
+          id: "zl15_def", branch: "b3",
+          label: { zh: "賣家防禦三大方向", en: "Seller Defenses" },
+          cause: {
+            zh: "在 Amazon 上賣別人製造的標準品，本質上就是最容易被「去中介化」的中間商。",
+            en: "Selling standard branded goods on Amazon leaves third-party merchants exposed as easily bypassed middlemen."
+          },
+          point: {
+            zh: "Zhu & Liu 建議從第一天就將防禦融入商業模式：(1) 與供應商簽獨家經銷協議；(2) 自行製造或開發自有品牌產品；(3) 聚焦大量長尾利基品（避開大眾暢銷標品）。（註：HBR 側欄亦訪談了 X Fire 創辦人運用退貨條款與櫃檯推薦向供應商反制。）",
+            en: "Design defenses from day one: (1) sign exclusive supplier deals, (2) manufacture own/private-label products, and (3) focus on a wide selection of niche long-tail items."
+          },
+          effect: {
+            zh: "墊高平台直接複製或繞過自己的門檻，把脆弱的中間商轉化為具差異化壁壘的賣家。",
+            en: "Raises sourcing and replication barriers, turning vulnerable middlemen into differentiated sellers."
+          },
+          plain: {
+            zh: "別賣『誰都進得到貨的國民爆款』，要嘛讓原廠只供你、要嘛自己出獨家款，或者專做大巨頭懶得管的小眾長尾。",
+            en: "Don't sell generic hits anyone can source—lock exclusives, build your own SKUs, or own the messy niche tail."
+          },
+          ask: {
+            zh: "對只有 4 個員工的 X Fire 而言，Zhu & Liu 提的三招哪一招最難立刻做到？哪一招最務實？",
+            en: "For a 4-person firm like X Fire, which of Zhu & Liu's three defenses is hardest vs. most feasible right away?"
+          },
+          related: ["xf_strat", "hw13_4f"]
+        }
+      ]
+    },
+    {
+      id: "xfire", branch: "b4",
+      label: { zh: "四、X Fire 個案防禦", en: "X Fire Defense" },
+      cause: {
+        zh: "1998 年創立的麻州／新罕布夏兩店漆彈與生存遊戲專賣店，靠 FBA 把營收從 45.6 萬衝到 280.9 萬美元，卻在熱銷品上遭 Amazon 繞過直採並破價搶單。",
+        en: "Founded in 1998 with 2 pro shops, X Fire scaled via FBA from $456k to $2.81M—only to have Amazon source directly from its suppliers and undercut MAP."
+      },
+      point: {
+        zh: "X Fire 是典型的「平台套牢」案例：Amazon 既是幫它稱霸線上前五大的救命恩人（Friend），又是拿它當測品工具、威脅存亡的頭號強敵（Foe）。",
+        en: "X Fire faces the classic frenemy bind: Amazon made it a top-5 online seller (friend) yet poaches its best listings and threatens its survival (foe)."
+      },
+      effect: {
+        zh: "被迫在僅有 4 名員工與產業萎縮（玩家從 900 萬跌到 500 萬）的限制下，設計不對稱防禦並決定是否進軍加拿大站。",
+        en: "With just 4 employees in a shrinking 5M-player market, X Fire must craft asymmetric defenses and decide on Amazon.ca."
+      },
+      plain: {
+        zh: "靠大老闆的場子賺到八成薪水，現在大老闆想跳過你直接找上游批貨賣更便宜，你不能直接辭職，只能想辦法讓上游不敢只靠他。",
+        en: "Your biggest channel brings 80% of sales and starts bypassing you—you can't quit overnight, so you must win over suppliers and differentiate."
+      },
+      ask: {
+        zh: "Amazon 對 X Fire 究竟是 Friend 還是 Foe？如果 2012 年重來，X Fire 還該不該上 Amazon？",
+        en: "Is Amazon a friend or foe to X Fire? Knowing what happens, should it have joined in 2012?"
+      },
+      related: ["xf_trap", "xf_map", "xf_strat", "xf_can"],
+      children: [
+        {
+          id: "xf_trap", branch: "b4",
+          label: { zh: "80% 依賴與產業逆風", en: "Amazon Dependency" },
+          cause: {
+            zh: "實體店受地理限制（全美千家店中僅佔兩區）且漆彈熱潮退燒，2012 年被迫上 Amazon 求生。",
+            en: "Local brick-and-mortar reach was tiny and paintball participation fell, pushing X Fire onto Amazon in 2012."
+          },
+          point: {
+            zh: "2016 年總營收 $2,809k 中有 $2,246k（80%）來自 Amazon、非 Amazon 線上僅 $29k（1%）；上架逾 500 品項，付 15% 佣金＋5% FBA（合計約 20%）。同時全美玩家由 2004 年 900 萬縮水至 2016 年 500 萬，僅 4 名員工。",
+            en: "In 2016, 80% ($2.25M of $2.81M) came from Amazon (other online just $29k); 500+ SKUs paying 15% commission + 5% FBA. Industry players fell from 9M (2004) to 5M (2016), with just 4 staff."
+          },
+          effect: {
+            zh: "退出成本極高——Amazon 佔全美電商 68%（$294.45B 市場），X Fire 絕無本錢與其全面決裂。",
+            en: "Exit costs are prohibitive—with Amazon holding 68% of U.S. e-commerce, quitting Amazon would be fatal."
+          },
+          plain: {
+            zh: "把八成雞蛋放在一個掌控近七成市場的籃子裡，想換籃子卻發現其他籃子（eBay 6%、Walmart 10%）又小又難用。",
+            en: "80% of your eggs sit in a basket owning 68% of the market—rivals like eBay (6%) can't replace that volume."
+          },
+          ask: {
+            zh: "為什麼 Steve Jr. 認為 15% 佣金＋5% FBA 其實很划算，甚至說『不用 FBA 根本拿不到 Buy Box』？",
+            en: "Why did Steve Jr. view the 15% fee + 5% FBA as a great deal—and unavoidable for winning the Buy Box?"
+          },
+          related: ["xf_map", "zl15_trig"]
+        },
+        {
+          id: "xf_map", branch: "b4",
+          label: { zh: "無視 MAP 與 Buy Box 壟斷", en: "MAP Erosion" },
+          cause: {
+            zh: "Amazon 採購員親赴產業展會拉攏供應商，卻刻意不提「廠商不用直供也能靠第三方在 Amazon 賣」；且 Amazon 體量大到供應商不敢斷貨。",
+            en: "Amazon buyers courted manufacturers at trade shows, omitting that 3P sellers already give them Amazon reach, while Amazon's scale deterred supplier retaliation."
+          },
+          point: {
+            zh: "Amazon 自營常把 Buy Box 給自己（即使價差高幾個百分點），又無視最低廣告價（MAP），對供應商抗議只敷衍拖延。若供應商直供 Amazon，會從「面對六家買家」退化成「被單一巨頭綁架（The captor becomes the captive）」，實體店也將全數陣亡。",
+            en: "Amazon favors itself for the Buy Box, ignores MAP with lip service, and turns suppliers' 6 buyers into 1 giant buyer ('the captor becomes the captive'), threatening to kill brick-and-mortar."
+          },
+          effect: {
+            zh: "一旦 MAP 在網路上崩盤，不只 X Fire 線上熱銷品歸零，連實體專業店都會失去生存空間。",
+            en: "Without online MAP enforcement, both X Fire's online listings and physical pro shops face collapse."
+          },
+          plain: {
+            zh: "小賣家只要低於規定底價一塊錢就被原廠斷貨；大巨頭亂破價原廠卻不敢惹，結果原廠最後反而變成巨頭的打工仔。",
+            en: "Small shops get cut off for breaking MAP, yet Amazon ignores MAP with impunity—eventually turning the supplier into Amazon's hostage."
+          },
+          ask: {
+            zh: "什麼是『The captor becomes the captive』？X Fire 該怎麼把這個道理講進新接手的供應商管理層心裡？",
+            en: "What does 'the captor becomes the captive' mean, and how should X Fire pitch this to new supplier executives?"
+          },
+          related: ["pr8_self", "xf_strat"]
+        },
+        {
+          id: "xf_strat", branch: "b4",
+          label: { zh: "五大不對稱防禦策略", en: "Defense Playbook" },
+          cause: {
+            zh: "4 人小店無法靠同業聯合抗議（約 20 家賣家利益分散易搭便車）或價格戰打贏 Amazon，必須找不對稱槓桿。",
+            en: "A 4-person shop can't win a price war or herd ~20 disparate rivals into collective action—it needs asymmetric leverage."
+          },
+          point: {
+            zh: "五大防線：(1) 動用「櫃檯後推薦權力」與產品高替代性說服供應商拒直供＋談判退貨條款與獨家 SKU；(2) 選品轉向長尾、高階 $2,000+ Airsoft 仿真配件與獨家搭售套組（Bundling）；(3) 維持 FBA 並評估 Seller Fulfilled Prime（SFP）當防切入盾牌；(4) 深化 Nashua 免稅店與專業諮詢，並結盟 12–25 英里內漆彈場地；(5) 經營內容社群＋官網／Jet.com（Walmart）／eBay 多通路降依賴。",
+            en: "5 defenses: (1) Leverage counter advice + substitutable suppliers for MAP/return clauses/exclusives; (2) Shift to long-tail, $2k+ airsoft & exclusive bundles; (3) Keep FBA + test SFP; (4) Partner with nearby fields (12–25 mi) & Nashua tax-free edge; (5) Build content + multi-home (Jet/Walmart, eBay)."
+          },
+          effect: {
+            zh: "在不立刻斷掉 80% 現金流的前提下，逐步封堵上游直供缺口並建立 Amazon 難以複製的體驗與選品護城河。",
+            en: "Protects near-term 80% cash flow while closing direct-sourcing leaks and building non-replicable moats."
+          },
+          plain: {
+            zh: "一邊靠「不配合就改推別家」拉住供應商，一邊改賣獨家套組和進階玩家才懂的高階裝備，讓 Amazon 沒辦法直接抄條碼硬搶。",
+            en: "Keep suppliers aligned with behind-the-counter leverage while shifting to exclusive bundles and pro gear Amazon can't easily copy."
+          },
+          ask: {
+            zh: "個案提到的「聯合線上同業抗議」跟「逐一說服關鍵供應商」，哪一條路成功率比較高？為什麼？",
+            en: "Between uniting online rivals vs. persuading key suppliers, which defense is more viable and why?"
+          },
+          related: ["zl15_def", "hw13_4f", "xf_can"]
+        },
+        {
+          id: "xf_can", branch: "b4",
+          label: { zh: "加拿大站擴張兩難", en: "Canada Dilemma" },
+          cause: {
+            zh: "Amazon 代表頻頻致電甚至提議面談，力邀 X Fire 進軍 Amazon.ca。",
+            en: "An Amazon rep repeatedly called and offered a face-to-face meeting to recruit X Fire onto Amazon.ca."
+          },
+          point: {
+            zh: "加拿大 2015 年電商僅 $26.83B（不到美國 10%），且 Amazon.ca 市占僅 7%（雖為 Costco.ca 1.6%、Walmart.ca 1.5% 的四倍，但遠未壟斷）。Amazon 主動求才，反而凸顯 X Fire 若貿然上架主力品，恐再度免費替 Amazon.ca 當「市場測試員」。",
+            en: "Canada's e-commerce is only $26.83B (<10% of U.S.) and Amazon.ca holds just 7% share (4× Costco/Walmart). Eager recruitment risks making X Fire Amazon.ca's unpaid market tester all over again."
+          },
+          effect: {
+            zh: "短期應暫緩，或反向將「進駐 Amazon.ca」當成籌碼要求美國站落實 MAP 保護；若試水溫也只放獨家套組，絕不交出標準熱銷品。",
+            en: "Best to hold off—or use Amazon.ca entry as bargaining leverage for U.S. MAP protection; if testing, list exclusive bundles only."
+          },
+          plain: {
+            zh: "房東在隔壁開新商場還沒什麼人逛，急著求你去免費試水溫；沒談好保障條件就帶招牌菜過去，小心又被學走。",
+            en: "The landlord's new mall is still empty and begs you to pioneer it—don't bring your signature dishes without written protection."
+          },
+          ask: {
+            zh: "為什麼 Amazon 在美國搶 X Fire 生意，在加拿大卻低姿態拜託 X Fire 進駐？X Fire 能怎麼善用這點？",
+            en: "Why does Amazon compete against X Fire in the U.S. yet actively court it for Canada—and how can X Fire use that?"
+          },
+          related: ["xf_strat", "zl15_data"]
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script>
+const CAUSAL_DATA = [
+  {
+    phase: { zh: "階段一：問題由來（為什麼治理與模式選擇如此關鍵？）", en: "Phase 1: Origins (Why Governance & Model Choice Matter)" },
+    color: "b1",
+    steps: [
+      {
+        n: 1, node: "pr8_why",
+        title: { zh: "外部網絡大於內部，良治才能共創財富", en: "External Networks Outgrow Firms → Fair Governance Creates Wealth" },
+        because: { zh: "因為平台價值多由外部社群共創、規模堪比國家，若只顧自利（如 Keurig 2.0 封殺副廠膠囊致銷量反跌 12%）會引發反噬；", en: "Because external ecosystems rival nation-states and selfish control backfires (Keurig 2.0 sales fell 12%);" },
+        so: { zh: "所以平台必須遵守「創造價值、不濫權改規則、不貪奪超額財富」三原則，借鏡新加坡良治思維把餅做大。", en: "so platforms must create value, avoid self-serving rule changes, and share wealth fairly like well-governed states." }
+      },
+      {
+        n: 2, node: "pr8_fail",
+        title: { zh: "無規範市場必生失靈，須轉向利害關係人治理", en: "Free Markets Fail → Stakeholder Governance & Roth's 4 Levers" },
+        because: { zh: "因為自由互動會產生資訊不對稱（假貨、eBay 拼錯字古董酒 $304→$78,100）、外部性／公共財、單一夥伴獨占力（Zynga）與交易風險；", en: "Because unregulated markets suffer info asymmetry, externalities/public goods, monopoly power (Zynga), and risk;" },
+        so: { zh: "所以平台須超越傳統股東治理，運用 Roth 四大槓桿（安全、厚度、減擁擠、排厭惡行為）修補市場。", en: "so platforms shift to stakeholder governance using Roth's levers: safety, thickness, low congestion, curbing repugnance." }
+      },
+      {
+        n: 3, node: "hw13_cont",
+        title: { zh: "中介者不是盲目當平台，而是選擇控制光譜位置", en: "Reseller vs. MSP Is a Control Continuum, Not a Fad" },
+        because: { zh: "因為多邊平台雖輕資產高毛利，但在許多情境下缺乏對價格、品質與履約的控制反而會失敗（如專利市集倒閉潮）；", en: "Because marketplaces look lucrative yet fail when transaction control is essential (e.g., failed patent marketplaces);" },
+        so: { zh: "所以企業須依控制需求定位於「純轉售商 ←→ 純平台」光譜，或像 Amazon 採混合模式同時運作兩者。", en: "so intermediaries must pick their spot on the Reseller–MSP continuum—or blend both models like Amazon." }
+      }
+    ]
+  },
+  {
+    phase: { zh: "階段二：結構診斷（工具組合、模式因素與平台跨界動機）", en: "Phase 2: Diagnosis (Governance Tools, Model Factors & Entry Triggers)" },
+    color: "b2",
+    steps: [
+      {
+        n: 4, node: "pr8_tools",
+        title: { zh: "四大治理工具並進，才能兼顧激勵與防弊", en: "Combining Lessig's 4 Tools Balances Growth & Guardrails" },
+        because: { zh: "因為單靠條文或人工審核無法規模化且易被鑽漏洞；", en: "Because legal terms or manual policing alone cannot scale and invite gaming;" },
+        so: { zh: "所以須混用法律（好快公開／壞慢不透明）、規範（Eyal 行為循環＋Ostrom 自治）、架構（演算法除弊／區塊鏈）與市場（社會貨幣／路線圖／保險）。", en: "so platforms combine Laws (fast/open good, slow/opaque bad), Norms (Hook + Ostrom), Architecture (code/blockchain), and Markets (social currency/IP roadmap/insurance)." }
+      },
+      {
+        n: 5, node: "hw13_4f",
+        title: { zh: "四項結構因素決定該轉售還是做平台", en: "Four Structural Factors Favor Reselling Over Pure MSPs" },
+        because: { zh: "因為高需求品需規模經濟、互補品需搭售聚合（IV 專利、iTunes+iPod）、特定客群需統一體驗（Zappos、Gazelle），或市場失靈難以靠評價機制解決（SellaBand）；", en: "Because scale economies, aggregation/bundling (IV, iTunes), end-to-end experience (Zappos, Gazelle), or severe market failures require tight control;" },
+        so: { zh: "所以 Amazon 在高需求爆品傾向當轉售商自營，而在長尾利基品則靠 Marketplace 讓第三方賣家承擔。", en: "so Amazon acts as a reseller for high-demand hits while relying on third-party MSP sellers for long-tail goods." }
+      },
+      {
+        n: 6, node: "zl15_trig",
+        title: { zh: "數據讓平台精準鎖定高價值熱銷品下手", en: "Live Marketplace Data Triggers Targeted Platform Entry" },
+        because: { zh: "因為 Amazon 掌握全站 16.4 萬項第三方商品的銷量、評價、價格與賣家數，可將市集當成低風險實驗室；", en: "Because Amazon observes sales, ratings, prices, and seller counts across 164k 3P items, using Marketplace as a lab;" },
+        so: { zh: "所以它在 10 個月內切入 3%（5,000 項）商品，專挑需求強、價高、運費低、多家賣家（易進貨）、評價高，且較避開已用 FBA 的品類。", en: "so it entered 3% (~5,000 items) in 10 months—targeting high demand, higher price, low shipping, multiple sellers, high ratings, yet entering FBA items less often." }
+      }
+    ]
+  },
+  {
+    phase: { zh: "階段三：衝突與兩難（當平台球員兼裁判，小賣家陷入套牢）", en: "Phase 3: Impact & Dilemma (Platform Self-Dealing & X Fire's Bind)" },
+    color: "b3",
+    steps: [
+      {
+        n: 7, node: "pr8_self",
+        title: { zh: "缺乏中立「中國牆」會侵蝕夥伴信任與創新意願", en: "No Neutral Firewall Erodes Complementor Trust & Innovation" },
+        because: { zh: "因為當平台既訂規則又親自下場競爭、卻不像 Intel IAL 設中立防火牆或像 SAP 給 18–24 月路線圖保護時；", en: "Because when a platform sets rules and competes directly without a neutral Chinese wall (Intel IAL) or advance roadmap (SAP);" },
+        so: { zh: "所以即使短期降低消費者運費，長期卻打擊小賣家導入新品與在平台成長的意願。", en: "so despite short-term consumer shipping savings, affected sellers pull back growth and innovation." }
+      },
+      {
+        n: 8, node: "xf_trap",
+        title: { zh: "X Fire 靠 FBA 爆衝 6 倍營收，卻陷入 80% 單一依賴", en: "FBA Scaled X Fire 6×, Creating 80% Single-Platform Lock-In" },
+        because: { zh: "因為實體兩店腹地有限且全美玩家自 900 萬縮至 500 萬，X Fire 靠 FBA 把營收推上 $2.81M（80% 來自 Amazon），且 Amazon 握有 68% 全美電商市占；", en: "Because local shops faced a shrinking 5M-player market and Amazon holds 68% of U.S. e-commerce, FBA lifted X Fire to $2.81M (80% Amazon);" },
+        so: { zh: "所以僅 4 名員工的 X Fire 既無法靠價格戰對抗，也承受不起立刻退出 Amazon 的現金流休克。", en: "so 4-person X Fire can neither fight a price war nor survive abruptly quitting Amazon." }
+      },
+      {
+        n: 9, node: "xf_map",
+        title: { zh: "繞過直採＋無視 MAP＋偏心 Buy Box 形成雙重絞殺", en: "Direct Sourcing + MAP Violations + Buy Box Bias Squeeze Both Channels" },
+        because: { zh: "因為 Amazon 親赴展會向原廠直採、把 Buy Box 優先留給自己並忽視 MAP，供應商卻誤以為只能直供 Amazon 才能上架；", en: "Because Amazon courts suppliers directly, awards itself the Buy Box, and ignores MAP while suppliers fear cutting Amazon off;" },
+        so: { zh: "所以不只 X Fire 線上熱銷品歸零、實體專業店面臨滅頂，供應商未來也會從六個買家變成被單一巨頭綁架（captor becomes captive）。", en: "so X Fire's online and offline sales face collapse—and suppliers risk becoming captive to one giant buyer." }
+      }
+    ]
+  },
+  {
+    phase: { zh: "階段四：防禦與落實（不對稱反擊與加拿大決策）", en: "Phase 4: Execution (Asymmetric Defense & Amazon.ca Decision)" },
+    color: "b4",
+    steps: [
+      {
+        n: 10, node: "xf_strat",
+        title: { zh: "上游反制：動用櫃檯推薦權與合約條款穩住供應商", en: "Upstream Defense: Counter Power, MAP Education & Return Clauses" },
+        because: { zh: "因為約 20 家線上同業利益分散難集體行動，但業界產品高度可替代、且 X Fire 握有實體專業店「櫃檯後的推薦權力」；", en: "Because ~20 disparate online rivals struggle to coordinate, while substitutable products give X Fire strong behind-the-counter influence;" },
+        so: { zh: "所以 X Fire 應優先教育主力供應商直供的長期毒藥效應，以改推競品、退貨條款與獨家 SKU 協議阻止直供並守住 MAP。", en: "so X Fire should educate core suppliers on single-buyer capture and use rival promotion, return-right clauses, and exclusive SKUs to curb direct sales." }
+      },
+      {
+        n: 11, node: "zl15_def",
+        title: { zh: "選品與體驗護城河：退出爆品狩獵區、善用 FBA 與實體結盟", en: "Product & Experience Moat: Long-Tail Bundles, FBA Shield & Field Ties" },
+        because: { zh: "因為 Zhu & Liu 證實 Amazon 偏好非 FBA 的標準熱銷品，而 Hagiu & Wright 指出搭售聚合與高信任專業服務能抵抗平台去中介化；", en: "Because Amazon targets non-FBA standard hits (Zhu & Liu) while bundling and expert service resist disintermediation (Hagiu & Wright);" },
+        so: { zh: "所以 X Fire 應維持 FBA／評估 SFP，轉賣獨家組合包與高階 $2,000+ Airsoft 配件，並串聯 12–25 英里內漆彈場、Nashua 免稅店與多通路（Jet/Walmart、自有內容）。", en: "so X Fire should keep FBA/test SFP, pivot to exclusive bundles and $2k+ airsoft gear, partner with nearby fields (12–25 mi), and multi-home via content & Jet/Walmart." }
+      },
+      {
+        n: 12, node: "xf_can",
+        title: { zh: "加拿大站（Amazon.ca）策略：暫緩試水或轉作談判籌碼", en: "Amazon.ca Decision: Hold Off or Trade Entry for U.S. Safeguards" },
+        because: { zh: "因為加拿大電商規模不到美國一成（$26.83B）且 Amazon.ca 市占僅 7%，此時熱情邀約極可能再度讓 X Fire 免費當測品工具；", en: "Because Canada's e-commerce is <10% of U.S. ($26.83B) with Amazon.ca at just 7% share, eager recruitment risks repeating the unpaid market-tester trap;" },
+        so: { zh: "所以現階段應暫緩或反拿 Amazon.ca 作為談判籌碼換取美國站 MAP 保護，若小規模測試也絕不交出標準主力品。", en: "so X Fire should hold off—or leverage Amazon.ca entry to demand U.S. MAP compliance, listing only exclusive bundles if it ever tests." }
+      }
+    ]
+  }
+];
+
+const OVERVIEW_DATA = {
+  thesisKicker: { zh: "一句話掌握本週四篇核心主張", en: "One-Sentence Week 13 Core Thesis" },
+  thesis: {
+    zh: "平台的長期繁榮取決於「公平治理」與「依交易控制需求選對轉售／平台定位」；但當混合型巨頭（如 Amazon）握有全站數據卻缺乏中立防火牆、直接切入第三方熱銷品並破壞定價秩序時，小賣家無法硬碰硬，必須靠上游供應商防線、退出收割熱區的差異化選品、善用 FBA 規則與高信任實體／多通路護城河進行不對稱防禦。",
+    en: "Enduring platform wealth rests on fair governance and choosing the right Reseller–MSP control mix; when a hybrid giant like Amazon uses marketplace data without a neutral firewall to poach hit products and break MAP, small sellers cannot fight head-on—they must deploy asymmetric defenses across supplier alignment, niche/bundled positioning, FBA leverage, and specialized offline/multi-channel moats."
+  },
+  stats: [
+    { val: "-12%", lbl: { zh: "Keurig 2.0 封殺副廠膠囊後銷量跌幅", en: "Keurig 2.0 sales drop after pod lockout" }, col: "b1" },
+    { val: "3% (5,000)", lbl: { zh: "Amazon 10 個月切入 16.4 萬第三方品項比", en: "Amazon entry rate in 10 mos (of 164k 3P items)" }, col: "b3" },
+    { val: "80% ($2.25M)", lbl: { zh: "X Fire 2016 年來自 Amazon 之營收佔比", en: "X Fire 2016 revenue share from Amazon" }, col: "b4" },
+    { val: "68% vs 7%", lbl: { zh: "Amazon 美國站 vs 加拿大站電商市占對比", en: "Amazon.com U.S. vs. Amazon.ca share" }, col: "b2" }
+  ],
+  pointsTitle: { zh: "依論證順序的全文核心整理（涵蓋四篇讀物重點與關鍵數字）", en: "Ordered Key Takeaways Across All Four Readings" },
+  points: [
+    { b: "b1", node: "pr8_why", zh: "<strong>1. 良治創造財富（PR Ch8）：</strong>平台須決定參與、分潤與衝突規則；違反「創造價值、不濫權、不貪奪」會反噬（Keurig 2.0 跌 12%），而如新加坡般的良治能大幅推升經濟（每降 1% 貪腐帶動 GDP +1.7%）。", en: "<strong>1. Good Governance Creates Wealth (PR Ch8):</strong> Governance sets participation, value-split, and conflict rules; selfish lockouts backfire (Keurig -12%), whereas just governance fuels growth (Singapore)." },
+    { b: "b1", node: "pr8_fail", zh: "<strong>2. 修補四大市場失靈（PR Ch8）：</strong>針對資訊不對稱（eBay 錯字古董酒 $304→$78,100、假貨 $3,500 億）、外部性／公共財、獨占力（Zynga）與風險，運用 Roth 四槓桿（安全、厚度、減擁擠、排厭惡）與 Lessig 四工具（法律、規範、架構、市場）。", en: "<strong>2. Fixing Four Market Failures (PR Ch8):</strong> Counter info asymmetry ($350B fakes), externalities/public goods, monopoly power (Zynga), and risk via Roth's 4 levers and Lessig's 4 tools (Laws, Norms, Architecture, Markets)." },
+    { b: "b1", node: "pr8_self", zh: "<strong>3. 平台自我治理與演化（PR Ch8）：</strong>對內靠「透明介面」（Bezos API 指令催生 AWS，反觀 Sony 穀倉失敗），對外靠「平等參與」（Intel IAL 設中國牆推成 USB），並以「自我設計」偏向未來新價值而非守舊資產。", en: "<strong>3. Self-Governance & Evolution (PR Ch8):</strong> Combine Internal Transparency (Bezos's API mandate → AWS vs. siloed Sony) with Participation (Intel IAL's neutral USB firewall) and Design for Self-Design." },
+    { b: "b2", node: "hw13_4f", zh: "<strong>4. 轉售商 vs. 平台光譜（Hagiu & Wright 2013）：</strong>中介定位取決於交易控制度；若存在規模經濟、搭售／聚合效應（IV 專利、iTunes+iPod）、端到端體驗需求（Zappos、Gazelle）或嚴重市場失靈（SellaBand），轉售或混合模式優於純平台。", en: "<strong>4. Reseller–MSP Continuum (Hagiu & Wright 2013):</strong> Position depends on transaction control; scale, aggregation/bundling (IV, iTunes), buyer/seller experience (Zappos, Gazelle), or market failures favor reselling/hybrids over pure MSPs." },
+    { b: "b2", node: "hw13_dyn", zh: "<strong>5. 動態轉換與反向顛覆（Hagiu & Wright 2013）：</strong>企業常因雞生蛋或資金限制採過渡模式（Amazon 先轉售後平台；國美先平台後轉售），且專注體驗與聚合的轉售商也能在成熟平台旁發動「反向顛覆」（Gazelle、Li & Fung）。", en: "<strong>5. Staging & Reverse Disruption (Hagiu & Wright 2013):</strong> Firms stage transitions for catch-22 (Amazon) or capital (Gome), and specialized resellers can reverse-disrupt mature MSPs (Gazelle, Li & Fung)." },
+    { b: "b3", node: "zl15_trig", zh: "<strong>6. 平台攻擊夥伴實證（Zhu & Liu 2015）：</strong>Amazon 10 個月切入 16.4 萬第三方品項中的 3%（5,000 項），專挑需求強、賣家多、運費低、單價高且好評的商品（證明非為救爛客服），但對「已用 FBA」品類切入機率較低。", en: "<strong>6. Empirical Platform Entry (Zhu & Liu 2015):</strong> Amazon entered 3% (~5,000) of 164k 3P items in 10 months—targeting strong demand, many sellers, low shipping, higher prices, and top ratings, yet entering FBA items less often." },
+    { b: "b4", node: "xf_trap", zh: "<strong>7. X Fire 的亦友亦敵困境（Case A）：</strong>僅 4 人團隊，2016 年營收 $2.81M 中 80% 靠 Amazon（付 15% 佣金＋5% FBA），產業玩家自 900 萬縮至 500 萬；Amazon 卻向原廠直採、忽視 MAP 並偏袒自家 Buy Box。", en: "<strong>7. X Fire's Frenemy Bind (Case A):</strong> 4-person shop gets 80% of $2.81M sales via Amazon (15% fee + 5% FBA) in a 5M-player market, yet Amazon sources directly, ignores MAP, and favors its own Buy Box." },
+    { b: "b4", node: "xf_strat", zh: "<strong>8. 不對稱防禦與加拿大抉擇（Case A）：</strong>對上游用櫃檯推薦權、單一買家警示與退貨／獨家條款穩住供應商；線上避開標準爆品、轉攻獨家套組／高階 $2,000+ Airsoft 與 FBA/SFP；線下結盟漆彈場並多通路佈局；Amazon.ca（僅 7% 市占）應暫緩或轉作談判籌碼。", en: "<strong>8. Asymmetric Defense & Canada (Case A):</strong> Align suppliers with counter power, captive-buyer warnings, return clauses & exclusives; shift to bundles/$2k+ airsoft + FBA/SFP; partner with nearby fields & multi-home; hold off on Amazon.ca (7% share) or trade it for U.S. MAP enforcement." }
+  ],
+  cmpTitle: { zh: "核心架構對照表：平台方視角 vs. 賣家方視角", en: "Core Framework Comparison: Platform Lens vs. Complementor Lens" },
+  cmpHeaders: {
+    zh: ["文獻／架構", "核心問題", "關鍵維度／槓桿", "對 X Fire × Amazon 的直接啟示"],
+    en: ["Reading / Framework", "Core Question", "Key Dimensions / Levers", "Direct Takeaway for X Fire × Amazon"]
+  },
+  cmpRows: [
+    {
+      zh: ["PR Ch8（平台治理）", "如何定規則讓生態系公平共創財富？", "Lessig 四工具（法／規範／架構／市場）＋自我治理（內部透明＋外部參與）", "Amazon 同時當裁判與選手、缺乏如 Intel IAL 的中立中國牆，賣家不能單靠平台自律。"],
+      en: ["PR Ch8 (Governance)", "How do rules grow & fairly divide ecosystem wealth?", "Lessig's 4 tools + Self-Governance (Transparency & Participation)", "Amazon acts as both referee and player without a neutral Chinese wall (unlike Intel IAL)."]
+    },
+    {
+      zh: ["Hagiu & Wright (2013)", "中介者該當轉售商、多邊平台還是混合？", "規模經濟、聚合／搭售、買賣體驗、市場失靈（6 題自檢）", "Amazon 在高需求品當轉售商、長尾當平台；X Fire 可靠搭售套組與專業諮詢築起反向護城河。"],
+      en: ["Hagiu & Wright (2013)", "Should an intermediary be a Reseller, MSP, or hybrid?", "Scale, Aggregation/Bundling, Experience, Market Failures", "Amazon resells hits & runs an MSP for the tail; X Fire can defend via bundles & expert service."]
+    },
+    {
+      zh: ["Zhu & Liu (2015)", "平台何時會直接下場攻擊第三方賣家？", "高需求、多賣家、低運費、高單價、好評（＋用 FBA 反降風險）", "X Fire 應維持 FBA、停止只賣大眾標準爆款，轉往獨家貨源、自有品牌與長尾利基。"],
+      en: ["Zhu & Liu (2015)", "When do platforms enter third-party sellers' spaces?", "High demand, many sellers, low shipping, higher price, high rating (−FBA)", "X Fire should keep FBA and pivot away from open-sourced hits toward exclusives, private label & niche tail."]
+    }
+  ],
+  routeTitle: { zh: "建議 15 分鐘課前預習路線", en: "Recommended 15-Minute Study Route" },
+  routes: [
+    { tab: "mindmap", zh: "Step 1（5 分鐘）心智圖：先點開四大主枝，掌握每篇的「前因 → 重點 → 後果」", en: "Step 1 (5m) Mind Map: Explore all 4 branches and each node's Cause → Point → Effect" },
+    { tab: "causal", zh: "Step 2（3 分鐘）因果主線：順著 12 步「因為…所以…」把四篇讀物串成一條完整故事線", en: "Step 2 (3m) Causal Chain: Trace the 12-step 'Because… So…' narrative linking all 4 texts" },
+    { tab: "cases", zh: "Step 3（3 分鐘）案例＋動手算：複習關鍵案例數字，滑動 X Fire 模擬器體會 80% 依賴與切入風險", en: "Step 3 (3m) Cases + Simulators: Review case numbers and test X Fire's dependency & entry-risk calculators" },
+    { tab: "quiz", zh: "Step 4（4 分鐘）分級問答：用測驗模式從 Lv1 測到 Lv3，鎖定老師上課最可能追問的盲點", en: "Step 4 (4m) Tiered Quiz: Self-test Lv1→Lv3 in quiz mode to lock in class-discussion answers" }
+  ]
+};
+
+const CASES_DATA = [
+  {
+    id: "c_keurig", branch: "b1", node: "pr8_why",
+    title: { zh: "Keurig 2.0 咖啡機膠囊鎖定", en: "Keurig 2.0 Pod Lockout" },
+    tag: { zh: "PR Ch8｜反面治理", en: "PR Ch8 | Failed Governance" },
+    bg: { zh: "Keurig Green Mountain 靠 1.0 膠囊咖啡機成為市值逾 180 億美元的領導品牌。2012 年關鍵膠囊專利到期後，大批更便宜的相容副廠膠囊湧入市場，侵蝕其高毛利膠囊市占。", en: "Keurig Green Mountain built an $18B+ business on Keurig 1.0 brewers. After key pod patents expired in 2012, cheaper third-party pods entered and eroded its cartridge share." },
+    event: { zh: "2015 年推出 Keurig 2.0，在機器內加裝光學掃描器，強制封殺沒有官方專有標記的副廠咖啡膠囊。", en: "Launched Keurig 2.0 in 2015 with a scanner blocking any coffee pod lacking a proprietary official emblem." },
+    cause: { zh: "為獨占整個系統的利潤，片面改變遊戲規則並排除消費者喜愛的互補供應商。", en: "Overreached for monopoly profits by unilaterally rewriting rules and excluding valued suppliers." },
+    result: { zh: "消費者怒批貪婪、YouTube 湧現數千支破解影片，Keurig 2.0 銷量不升反跌 12%。", en: "Customers revolted, YouTube hack videos went viral, and sales fell 12%." },
+    lesson: { zh: "違反良治三原則（創造價值、不濫權改規則、不貪奪過多財富），平台與消費者最終雙輸。", en: "Violating the three rules of fair governance hurts users first—and destroys the platform soon after." }
+  },
+  {
+    id: "c_ebay", branch: "b1", node: "pr8_arch",
+    title: { zh: "eBay 錯字古董啤酒與 Voices 改制", en: "eBay Misspelled Ale & Voices Program" },
+    tag: { zh: "PR Ch8｜市場失靈×規範×架構", en: "PR Ch8 | Failure, Norms & Code" },
+    bg: { zh: "eBay 早期採純拍賣制，買賣雙方資訊落差大；同時當公司想新增「Buy It Now」固定定價時，付手續費的賣家強烈反彈，擔心摧毀競標溢價。", en: "Early eBay auctions suffered severe information gaps; later, adding fixed-price 'Buy It Now' triggered fierce pushback from sellers fearing lost bidding wars." },
+    event: { zh: "一位賣家將 1850 年代極罕見的「Allsopp's」北極啤酒少打一個 p 拼成「Allsop's」，被撿漏客以 $304 標走、三天後重掛拍出逾 $78,100；另一面，副總 Jeff Jordan 推定價制時先啟用焦點團體與 Voices 計畫溝通並小範圍試跑。", en: "A seller misspelled rare 1850s 'Allsopp's' Arctic Ale as 'Allsop's'—a scavenger bought it for $304 and resold it for $78,100+. Separately, VP Jeff Jordan used focus groups and 'Voices' to test fixed prices." },
+    cause: { zh: "資訊不對稱催生套利黃牛；規則變更若忽略參與者聲音會爆發抵制。", en: "Info asymmetry fed arbitrageurs; top-down rule changes without user input spark rebellion." },
+    result: { zh: "eBay 以「自動拼字輔助（架構）」消滅錯字套利者；「Buy It Now（規範自治）」最終成功佔 eBay $83B 總交易額的 70%。", en: "Automated spell-check (architecture) eliminated typo arbitrage; Buy It Now grew to ~70% of eBay's $83B GMV." },
+    lesson: { zh: "善用程式碼修補失靈（即使須犧牲套利者），並落實 Ostrom 參與式治理，能讓改革順利落地。", en: "Use code to close loopholes—even disenfranchising arbitrageurs—and involve users when shifting core rules." }
+  },
+  {
+    id: "c_sap", branch: "b1", node: "pr8_mkt",
+    title: { zh: "SAP 社會貨幣與 18–24 個月路線圖", en: "SAP Social Currency & IP Roadmap" },
+    tag: { zh: "PR Ch8｜市場誘因×IP保護", en: "PR Ch8 | Markets & IP Policy" },
+    bg: { zh: "企業軟體巨頭 SAP 擁有龐大外部開發商生態系，面臨兩大難題：如何激勵開發者互相解答技術問題，以及如何讓外部夥伴敢投入創新而不怕被 SAP 抄走。", en: "Enterprise platform SAP needed external developers both to answer peers' technical questions and to invest in new apps without fearing IP expropriation." },
+    event: { zh: "推出開發者社群積分（達標即以該公司名義捐助公益），推新 CRM 時更祭出雙倍積分刺激兩個月；同時提前 18–24 個月公開產品路線圖，並承諾以合理價格合作或收購優秀外部方案。", en: "Built a points system tied to corporate charity donations, doubled points for 2 months on a new CRM launch, published an 18–24 month advance roadmap, and committed to fair partnerships/buyouts." },
+    cause: { zh: "把社會貨幣當成「貨幣供給」調控產出，並用可預測的數位領地給予夥伴類專利保護期。", en: "Treated social currency as monetary policy and gave partners a predictable ~2-year window before facing platform competition." },
+    result: { zh: "省下 600–800 萬美元技術支援費、回應速度從 1 工作日縮至 30 分鐘，夥伴年均生產力增 $50 萬，CRM 雙倍點數期間漏洞修補與新功能爆發。", en: "Saved $6–8M in support costs, cut response time from 1 day to 30 mins, boosted partner productivity ~$500k/yr, and accelerated CRM innovation." },
+    lesson: { zh: "平台可透過非現金社會貨幣與透明路線圖，同時創造創新誘因與夥伴安全感（與 Amazon 形成強烈對比）。", en: "Transparent roadmaps and social-currency incentives foster partner investment—a stark contrast to Amazon's surprise entry." }
+  },
+  {
+    id: "c_intel_aws", branch: "b1", node: "pr8_self",
+    title: { zh: "Intel IAL (USB) 與 Amazon AWS 自我治理", en: "Intel IAL (USB) & Amazon AWS" },
+    tag: { zh: "PR Ch8｜自我治理兩大支柱", en: "PR Ch8 | Self-Governance" },
+    bg: { zh: "Intel 推 USB 標準時，周邊廠擔心投入後被 Intel 改標準收割；Amazon 內部則曾面臨各部門重複造輪子、資料不互通的困擾（同期 Sony 擁有 Walkman/PSP/影視卻各自為政）。", en: "Intel faced a USB chicken-or-egg trust gap with peripheral makers; Amazon struggled with duplicate internal web services (just as Sony's divisions stayed siloed)." },
+    event: { zh: "Intel 成立不隸屬任何產品線的獨立單位 IAL（設中國牆），一年內拜訪 50+ 家公司共訂標準；Bezos 下達 Yegge Rant 鐵律，強制全團隊一律以「可外部化 API」溝通，違者開除。", en: "Intel created independent Intel Architecture Labs (IAL) with a Chinese wall visiting 50+ firms; Bezos's API mandate forced every Amazon team to communicate strictly via externalizable interfaces." },
+    cause: { zh: "對外以結構中立換取信任（外部參與）；對內破除穀倉強迫標準化（內部透明）。", en: "Structural neutrality built external trust (Participation); enforced service interfaces broke silos (Internal Transparency)." },
+    result: { zh: "七大巨頭（Compaq/IBM/Microsoft 等）齊聚 USB 聯盟風行十餘年；Amazon 將內部資料介面外部化催生雲端霸主 AWS，而穀倉化的 Sony 股價大跌、敗給 Apple。", en: "Seven giants united behind USB for a decade+; Amazon launched dominant AWS, while siloed Sony fell behind Apple." },
+    lesson: { zh: "優秀平台連自己都要治理：內部透明能長出新平台，外部中立能贏得整個產業押寶。", en: "Platforms must govern themselves: internal transparency births new platforms, and external neutrality wins coalitions." }
+  },
+  {
+    id: "c_zappos_gazelle", branch: "b2", node: "hw13_4f",
+    title: { zh: "Zappos 棄平台轉自營 & Gazelle 反向顛覆 eBay", en: "Zappos Shift & Gazelle's Reverse Disruption" },
+    tag: { zh: "Hagiu & Wright｜體驗驅動轉售", en: "Hagiu & Wright | Experience" },
+    bg: { zh: "Zappos 於 1999 年以鞋類市集起家，由鞋廠自行庫存出貨；Gazelle 則是專營二手電子回收的新創，竟靠「向散戶買貨再轉去 eBay 賣」獲利。", en: "Zappos started in 1999 as a drop-ship shoe marketplace; Gazelle is an online used-electronics reseller that buys from consumers and resells on eBay." },
+    event: { zh: "Zappos 於 2000 年代中期自建倉庫轉為純轉售商，全面掌控配送與退貨；Gazelle 則幫不願花時間拍賣的散戶提供即時估價與快速收購，自己再以 PowerSeller 身分轉銷。", en: "Zappos built its own warehouses to control shipping and returns end-to-end; Gazelle gave one-off sellers fast convenience at a lower payout and resold professionally." },
+    cause: { zh: "買家高度重視保證快配與無條件退貨（Zappos）；一般散戶在平台上缺乏專業、信譽與時間跟職業賣家競爭（Gazelle）。", en: "Buyers demanded seamless returns/delivery (Zappos); casual individual sellers lacked credibility and time on eBay (Gazelle)." },
+    result: { zh: "Zappos 靠極致體驗於 2009 年獲 Amazon 以近 10 億美元收購；Gazelle 成為在成熟平台旁反向崛起的成功轉售商。", en: "Amazon acquired Zappos for nearly $1B in 2009; Gazelle thrived by reverse-disrupting eBay's seller pain point." },
+    lesson: { zh: "當買方或賣方體驗需要高度掌控時，轉售商反而能打贏甚至在大型平台旁切出獲利空間。", en: "Superior buyer or seller experience lets focused resellers beat—or thrive beside—giant marketplaces." }
+  },
+  {
+    id: "c_iv_apple", branch: "b2", node: "hw13_cont",
+    title: { zh: "Intellectual Ventures 專利聚合 & Apple 雙模式", en: "Intellectual Ventures & Apple's Two Models" },
+    tag: { zh: "Hagiu & Wright｜聚合與互補定價", en: "Hagiu & Wright | Aggregation" },
+    bg: { zh: "2000 年代初 Ocean Tomo、yet2、Tynax 等「專利界 eBay」相繼失敗；同期 Apple 在音樂（iTunes）與應用程式（App Store）卻採取完全不同的商業模式。", en: "Early eBay-style patent marketplaces (Ocean Tomo, yet2, Tynax) failed, while Apple chose opposite models for iTunes vs. the App Store." },
+    event: { zh: "IV 募資逾 50 億美元買斷 3 萬多件專利再打包授權；Apple 在 iTunes 偏向轉售商統一低價賣歌（$0.99/$1.29），但在 App Store 改當多邊平台讓數千開發者自行定價競爭。", en: "IV raised $5B+ to buy and bundle 30,000+ patents; Apple priced songs uniformly as a reseller on iTunes ($0.99/$1.29) but ran the App Store as an MSP." },
+    cause: { zh: "單件專利容易被繞過且小發明人議價弱，須靠買斷打包與代理談判；唱片大廠少數壟斷須壓價賣高利 iPod，而 App 開發者眾多、激烈競爭自然壓低價格（28% 免費、均價 $4）。", en: "Single patents lack value and small inventors lack leverage; few powerful record labels required reseller price control to sell iPods, whereas thousands of competing app devs kept prices low." },
+    result: { zh: "IV 成為科技界最具影響力的專利中介；Apple 雙模式各自最大化硬體生態系毛利。", en: "IV dominated patent intermediation; Apple maximized iPod/iPhone margins by matching model to supply structure." },
+    lesson: { zh: "上游供給集中或須打包定價時偏向轉售商；供給極度分散且競爭充分時適合多邊平台。", en: "Concentrated supply or bundling favors reselling; fragmented, competitive supply favors a multisided platform." }
+  },
+  {
+    id: "c_amazon_3p", branch: "b3", node: "zl15_data",
+    title: { zh: "Amazon 16.4 萬第三方品項切入實證（與蠟筆搜尋）", en: "Amazon 164k-Item Entry Study (& Crayola Search)" },
+    tag: { zh: "Zhu & Liu｜平台攻擊實證", en: "Zhu & Liu | Empirical Attack" },
+    bg: { zh: "Amazon 2000 年推出 Marketplace，至 2016 年第三方已佔全站 50% 銷量；2014 年 Upstream Commerce 已發現女裝前段新品有 25% 在 12 週內遭 Amazon 跟進。", en: "Amazon Marketplace grew to 50% of unit sales by 2016; Upstream Commerce found 25% of top women's clothing items were entered by Amazon within 12 weeks." },
+    event: { zh: "Zhu & Liu 追蹤 2013/6 至 2014/4 共 16.4 萬項純第三方品項；同時揭露 2015 年搜尋「Crayola 水彩」時，Amazon 自營以 $3.43（非 Prime 運費 $6.15、總計 $9.79）佔據預設首選，壓過下方含運只要 $3.16–$3.20 的三家第三方賣家。", en: "Zhu & Liu tracked 164,000 3P-only items over 10 months and documented a July 2015 Crayola search where Amazon ($3.43 + $6.15 shipping) held top default billing over cheaper free-shipping 3P sellers ($3.16)." },
+    cause: { zh: "平台把市集當免費選品實驗室，挑出高需求、高價、低運費、多賣家且好評的明星商品直接進貨並給自己預設曝光。", en: "Amazon uses live marketplace data to cherry-pick popular, easily sourced, low-shipping hits and grants itself default visibility." },
+    result: { zh: "10 個月內切入 3%（5,000 項），受衝擊小賣家縮減成長意願；但使用 FBA 的品類被切入機率顯著較低。", en: "Entered 3% (~5,000 items) in 10 months, discouraging affected small sellers—yet FBA adoption lowered entry odds." },
+    lesson: { zh: "切勿當純中間商替平台免費測爆款；善用 FBA、獨家供貨、自有品牌與長尾選品才能降低遭收割風險。", en: "Never act as an unprotected market tester; FBA, exclusives, private labels, and niche breadth cut attack risk." }
+  },
+  {
+    id: "c_xfire", branch: "b4", node: "xf_strat",
+    title: { zh: "X Fire Paintball & Airsoft 面對 Amazon 夾殺", en: "X Fire Paintball & Airsoft vs. Amazon" },
+    tag: { zh: "Case (A)｜小賣家防禦戰", en: "Case (A) | Seller Defense" },
+    bg: { zh: "前管顧 Stephen Herbert 於 1998 年在麻州 Auburn 開設漆彈專賣店，2001 年在免銷售稅的新罕布夏州 Nashua 開二店，與兩位兒子 Steve Jr.、Zavory 共 4 人經營，2012 年靠 FBA 上線 Amazon。", en: "Ex-consultant Stephen Herbert opened X Fire in Auburn, MA (1998) and tax-free Nashua, NH (2001). Run by 4 staff including sons Steve Jr. and Zavory, it launched on Amazon FBA in 2012." },
+    event: { zh: "X Fire 4 年內上架逾 500 品項、營收衝上 $2.81M（80% 靠 Amazon），但一年後 Amazon 採購現身產業展會直找原廠進貨，奪走 Buy Box 並無視 MAP；此時 Amazon 代表又致電邀其進駐 Amazon.ca。", en: "X Fire scaled to 500+ SKUs and $2.81M sales (80% Amazon), but Amazon buyers courted its suppliers at trade shows, took the Buy Box, ignored MAP, and then pitched Amazon.ca expansion." },
+    cause: { zh: "產品同質性高易直採、Amazon 佔美電商 68% 且 Buy Box 規則不透明，加上漆彈玩家由 900 萬縮至 500 萬、廠商頻整併換血。", en: "Non-exclusive products, Amazon's 68% share and opaque Buy Box, plus industry decline (9M→5M) and supplier turnover." },
+    result: { zh: "X Fire 陷入「不能退出 Amazon，卻正被其掏空」的生死兩難，須同時擬定美國本土防禦戰與加拿大站決策。", en: "Trapped in a life-or-death bind—unable to quit Amazon yet losing bestsellers—forcing an asymmetric defense and Amazon.ca call." },
+    lesson: { zh: "小賣家對抗巨頭不能打規模戰：須以櫃檯推薦權與退貨／獨家條款拉住上游，轉攻套組／高階 Airsoft 與場地結盟，並審慎對待 Amazon.ca。", en: "Small sellers win asymmetrically: align suppliers via counter leverage & clauses, shift to bundles/$2k+ airsoft & field ties, and guard against Amazon.ca testing." }
+  }
+];
+</script>
+<script>
+const QUIZ_DATA = [
+  // Lv1: Recall & Recognition (4 Qs)
+  {
+    id: "q1", lv: 1, type: "mcq", node: "pr8_why",
+    q: { zh: "Keurig 2.0 在咖啡機加裝掃描器封殺副廠相容膠囊後，銷量出現什麼變化？這違反了 PR Ch8 哪一組原則？", en: "What happened to sales after Keurig 2.0 added a scanner to block third-party pods, and which rules did it break?" },
+    opts: [
+      { zh: "A. 銷量成長 12%，成功鞏固專利護城河", en: "A. Sales grew 12%, securing its moat" },
+      { zh: "B. 銷量反跌 12%，違反「創造價值、不濫權改規則、不貪奪超額財富」三原則", en: "B. Sales fell 12%, violating: create value, don't skew rules, don't grab excess wealth" },
+      { zh: "C. 銷量持平，僅引發少數開發者抗議", en: "C. Sales stayed flat with minor pushback" },
+      { zh: "D. 銷量先跌 50% 後靠訂閱制翻倍", en: "D. Sales fell 50% then doubled via subscriptions" }
+    ],
+    ans: { zh: "<strong>正確答案：B。</strong>Keurig 2.0 銷量下跌 12%，引發消費者怒批與破解潮，成為違反「永遠為消費者創造價值、不濫用權力改規則、不貪奪過多財富」三項治理鐵律的經典反例。", en: "<strong>Answer: B.</strong> Sales fell 12% amid fierce consumer backlash and YouTube hacks—violating all three rules of fair governance." }
+  },
+  {
+    id: "q2", lv: 1, type: "mcq", node: "zl15_trig",
+    q: { zh: "根據 Zhu & Liu (2015) 對 Amazon 16.4 萬項純第三方商品的實證追蹤，下列哪一項特徵反而讓 Amazon「較不傾向」直接切入自營？", en: "In Zhu & Liu's (2015) study of 164,000 3P-only Amazon products, which factor made Amazon LESS likely to enter directly?" },
+    opts: [
+      { zh: "A. 商品需求強烈且顧客評價很高", en: "A. Strong demand and high ratings" },
+      { zh: "B. 運費低且商品價格相對高", en: "B. Low shipping cost and relatively high price" },
+      { zh: "C. 第三方賣家使用 Fulfillment by Amazon (FBA) 服務", en: "C. Third-party sellers using Fulfillment by Amazon (FBA)" },
+      { zh: "D. 同時有多家第三方賣家販售該商品", en: "D. Numerous third-party sellers offering the item" }
+    ],
+    ans: { zh: "<strong>正確答案：C。</strong>Amazon 在 10 個月內切入 3%（約 5,000 項）商品，明顯鎖定高需求、多賣家、低運費、高價與高評價品項，但對「賣家已使用 FBA」的品類切入機率反而較低。", en: "<strong>Answer: C.</strong> Amazon entered 3% (~5,000 items) in 10 months—targeting strong demand, many sellers, low shipping, higher prices, and top ratings, yet entering FBA categories less often." }
+  },
+  {
+    id: "q3", lv: 1, type: "mcq", node: "xf_trap",
+    q: { zh: "關於 X Fire Paintball & Airsoft（2016 年）的營運數字，下列何者完全正確？", en: "Which set of 2016 operational figures for X Fire Paintball & Airsoft is completely accurate?" },
+    opts: [
+      { zh: "A. 營收約 280.9 萬美元，其中 80% 來自 Amazon，付 15% 佣金＋5% FBA，全公司僅 4 名員工", en: "A. ~$2.81M sales, 80% from Amazon, 15% commission + 5% FBA, 4 employees total" },
+      { zh: "B. 營收約 1,000 萬美元，Amazon 佔 40%，付 6% 佣金，共 25 名員工", en: "B. ~$10M sales, 40% from Amazon, 6% commission, 25 employees" },
+      { zh: "C. 營收約 280.9 萬美元，實體兩店佔 80%，完全不使用 FBA", en: "C. ~$2.81M sales, 80% brick-and-mortar, no FBA usage" },
+      { zh: "D. 營收約 66.9 萬美元，全部來自 eBay 與自有官網", en: "D. ~$669k sales, all from eBay and its own site" }
+    ],
+    ans: { zh: "<strong>正確答案：A。</strong>Exhibit 2 顯示 2016 年 X Fire 總營收 $2,809k（Amazon 佔 $2,246k 即 80%，Auburn $292k，Nashua $242k，非 Amazon 線上僅 $29k）；運動類佣金 15% 外加約 5% FBA，團隊共 4 人。", en: "<strong>Answer: A.</strong> Per Exhibit 2, 2016 sales totaled $2,809k (80% / $2,246k on Amazon; just $29k other online), paying 15% Sports commission + ~5% FBA with only 4 staff." }
+  },
+  {
+    id: "q4", lv: 1, type: "short", node: "pr8_fail",
+    q: { zh: "【簡答】請寫出 PR Ch8 提到的「市場失靈四大成因」，以及 Alvin Roth 提出的「市場設計四大槓桿」。", en: "[Short Answer] Name the four causes of market failure in PR Ch8 and Alvin Roth's four market-design levers." },
+    ans: { zh: "<strong>四大市場失靈：</strong>資訊不對稱（Information Asymmetry）、外部性與公共財（Externalities / Public Goods）、獨占力（Monopoly Power）、風險（Risk）。<br><strong>Alvin Roth 四大槓桿：</strong>安全性（Safety）、市場厚度（Thickness）、減少擁擠（Minimizing Congestion）、排除厭惡行為（Minimizing Repugnant Activity）。", en: "<strong>4 Market Failures:</strong> Information asymmetry, externalities/public goods, monopoly power, and risk.<br><strong>Roth's 4 Levers:</strong> Safety, thickness, minimizing congestion, and minimizing repugnant activity." }
+  },
+  // Lv2: Causal Understanding (5 Qs)
+  {
+    id: "q5", lv: 2, type: "mcq", node: "pr8_laws",
+    q: { zh: "PR Ch8 為什麼主張平台執行明文規則（Laws）時，對壞行為應採取「延遲且不透明」的懲罰，而非「即時公開」警告？", en: "Why does PR Ch8 recommend slow, opaque feedback when punishing bad behavior instead of instant, transparent warnings?" },
+    opts: [
+      { zh: "A. 因為平台伺服器運算太慢，無法即時封鎖", en: "A. Platform servers are too slow to act immediately" },
+      { zh: "B. 若立刻透明揭露觸發點，跟蹤狂或酸民會迅速學會規避偵測或換新帳號重來", en: "B. Instant transparent triggers teach stalkers and trolls how to game filters or return under new accounts" },
+      { zh: "C. 因為法律禁止平台刪除用戶貼文", en: "C. Laws forbid platforms from deleting user posts" },
+      { zh: "D. 這樣能節省客服人員的加班費", en: "D. It mainly saves customer-support overtime pay" }
+    ],
+    ans: { zh: "<strong>正確答案：B。</strong>交友網站發現立刻「打手心」會讓跟蹤狂摸清觸發條件；內容平台對酸民採「延遲處理」或「隱身封禁（僅本人可見）」才能讓惡意者無法挑起情緒也無從逆向破解規則。", en: "<strong>Answer: B.</strong> Dating sites and UGC platforms learned that instant slaps teach bad actors which triggers to dodge; delayed or shadow-ban feedback creates a lasting disincentive." }
+  },
+  {
+    id: "q6", lv: 2, type: "short", node: "hw13_cont",
+    q: { zh: "【簡答】依據 Hagiu & Wright (2013)，為什麼 Apple 把 iTunes 做成偏「轉售商」模式，卻把 App Store 做成「多邊平台」模式？", en: "[Short Answer] Per Hagiu & Wright (2013), why did Apple run iTunes closer to a reseller model but build the App Store as an MSP?" },
+    ans: { zh: "<strong>上游結構與定價控制差異：</strong>唱片業由少數強勢大廠寡占，若採平台讓唱片公司自訂高價，Apple 就無法用「低價統一曲價（$0.99/$1.29）拉動高毛利 iPod 銷量」的刮鬍刀片策略；反觀 App 開發者有數千家，Apple 逐一簽約自營成本過高，且開發者間激烈競爭已自然把 App 價格壓到極低（28% 免費、均價 $4），做成平台即可最大化 iPhone 價值。", en: "<strong>Supply concentration & complementary pricing:</strong> A handful of powerful record labels would price music high if given control, ruining Apple's razor-and-blades iPod margin; by contrast, thousands of competing app devs naturally keep prices low (28% free, $4 avg), making an MSP far more efficient for the App Store." }
+  },
+  {
+    id: "q7", lv: 2, type: "mcq", node: "zl15_trig",
+    q: { zh: "從經濟誘因解釋，為什麼第三方賣家使用 FBA 會讓 Amazon 較不急著自己進貨搶賣該品類？", en: "Economically, why does a third-party seller's use of FBA reduce Amazon's incentive to enter that product space directly?" },
+    opts: [
+      { zh: "A. 因為 FBA 合約明文禁止 Amazon 販售同款商品", en: "A. FBA contracts legally ban Amazon from selling the same item" },
+      { zh: "B. 因為 Amazon 已同時賺取佣金＋FBA 物流費，且履約與 Prime 體驗由自己掌控，無須再承擔庫存風險", en: "B. Amazon already earns commission + FBA fees with Prime-grade fulfillment, without taking inventory risk" },
+      { zh: "C. 因為 FBA 賣家有權隱藏自己的銷量數據不讓 Amazon 看", en: "C. FBA sellers can hide sales data from Amazon" },
+      { zh: "D. 因為 FBA 商品通常沒有市場需求", en: "D. FBA products typically have low demand" }
+    ],
+    ans: { zh: "<strong>正確答案：B。</strong>透過 FBA（X Fire 額外付約 5%，連佣金共約 20%），Amazon 已在「不承擔壓貨與滯銷風險」的情況下獲得雙重收入並確保 Prime 兩日達與客服品質，因此親自下場自營的邊際好處相對變小。", en: "<strong>Answer: B.</strong> With FBA, Amazon collects both commission and fulfillment fees while controlling Prime delivery and customer service—all without inventory risk—reducing the marginal payoff of direct entry." }
+  },
+  {
+    id: "q8", lv: 2, type: "short", node: "xf_map",
+    q: { zh: "【簡答】Steve Jr. 警告直供 Amazon 的供應商會面臨「The captor becomes the captive（捕手反變俘虜）」——請說明背後的因果機制。", en: "[Short Answer] Explain the causal mechanism behind Steve Jr.'s warning to suppliers: 'The captor becomes the captive.'" },
+    ans: { zh: "<strong>單一買家套牢機制：</strong>當供應商把貨賣給 6 家中小賣家時，若任何小賣家低於 MAP 破價，供應商可立刻斷貨懲罰；但一旦直供 Amazon，Amazon 憑自給 Buy Box 獨吞全站銷量，供應商瞬間變成只剩「一個超級大買家」，就算 Amazon 無視 MAP 亂破價、摧毀全美實體經銷商，供應商也不敢切斷 Amazon，從原本掌控價格的「捕手」淪為被通路綁架的「俘虜」。", en: "<strong>Single-buyer lock-in:</strong> With six small sellers, a supplier can easily cut off any MAP violator. Selling directly to Amazon hands Amazon the Buy Box and nearly all online volume—turning six buyers into one giant buyer the supplier can no longer cut off even as Amazon ignores MAP and wipes out physical dealers." }
+  },
+  {
+    id: "q9", lv: 2, type: "short", node: "pr8_self",
+    q: { zh: "【簡答】Intel 推動 USB 標準時為何陷入雞生蛋僵局？它如何靠 IAL 的「自我治理」設計化解夥伴恐懼？", en: "[Short Answer] Why did Intel's USB standard face a chicken-or-egg trust problem, and how did Intel Architecture Labs (IAL) solve it?" },
+    ans: { zh: "<strong>因果：</strong>周邊廠怕投入研發後，身為標準擁有者的 Intel 未來單方改規格收割成果。Intel 成立不隸屬任何既有產品線的獨立單位 <strong>IAL</strong>（設「中國牆」），一年拜訪 50+ 家廠商共訂標準與授權，並以合約與商譽承諾不踐踏夥伴市場、甚至在必要時為生態系利益犧牲 Intel 內部部門，成功凝聚七大巨頭聯盟。", en: "<strong>Mechanism:</strong> Peripheral makers feared Intel would alter USB later to capture their investments. Intel created neutral <strong>IAL</strong> outside internal product lines ('Chinese wall'), co-designed licenses with 50+ firms, and credibly committed not to trample partner markets—uniting 7 tech giants." }
+  },
+  // Lv3: Application & Critique (5 Qs)
+  {
+    id: "q10", lv: 3, type: "mcq", node: "xf_strat",
+    q: { zh: "X Fire 團隊在後台倉庫討論兩條反擊路線：① 聯合約 20 家線上同業一起逼 Amazon 守 MAP；② 逐一說服關鍵供應商停供 Amazon。哪一條較具可行性？為什麼？", en: "X Fire debated two actions: (1) uniting ~20 online rivals to pressure Amazon vs. (2) persuading suppliers to stop selling directly to Amazon. Which is more viable and why?" },
+    opts: [
+      { zh: "A. 路線①較佳，因為 20 家小賣家合起來就能威脅 Amazon 68% 市占", en: "A. Option 1—20 small sellers can threaten Amazon's 68% share" },
+      { zh: "B. 路線②較佳：同業利益分散易搭便車且對 Amazon 槓桿極微，但漆彈業產品高度可替代，X Fire 可用「櫃檯推薦轉向競品＋退貨條款」直擊供應商痛點", en: "B. Option 2—rivals face collective-action failure vs. Amazon, whereas substitutable products let X Fire use counter power & return clauses on suppliers" },
+      { zh: "C. 兩條都完全無效，唯一出路是立刻關閉 Amazon 帳號", en: "C. Neither works; X Fire must immediately shut down its Amazon store" },
+      { zh: "D. 路線①較佳，因為聯合定價在美國完全不受反托拉斯法限制", en: "D. Option 1—horizontal seller coordination faces zero antitrust issues" }
+    ],
+    ans: { zh: "<strong>正確答案：B。</strong>20 家分散的線上競爭者容易搭便車（甚至涉入水平聯合定價風險），對年銷逾千億美元的 Amazon 幾乎毫無威懾力；反之，Steve Jr. 指出業界沒有獨家不可替代產品，X Fire 靠專業店「櫃檯後的推薦權」與警示單一買家風險，能精準說服個別供應商停供 Amazon。", en: "<strong>Answer: B.</strong> Disparate online rivals suffer free-riding (and antitrust risk) with negligible leverage over Amazon. Because no supplier holds an irreplaceable monopoly product, X Fire's counter advice, MAP education, and return clauses give real leverage over suppliers." }
+  },
+  {
+    id: "q11", lv: 3, type: "short", node: "hw13_dyn",
+    q: { zh: "【應用】如何把 Hagiu & Wright (2013) 的「聚合／搭售效應」與「反向顛覆（如 Gazelle）」套用到 X Fire 的防禦策略上？", en: "[Apply] How can X Fire apply Hagiu & Wright's (2013) aggregation/bundling effects and reverse-disruption logic (like Gazelle)?" },
+    ans: { zh: "<strong>兩大套用：</strong>(1) <strong>搭售與聚合</strong>：把標槍、面罩、護具、耗材打包成「新手／進階獨家套組（Bundling）」，創造單買原廠標品沒有的搭配便利與專屬 SKU，阻斷 Amazon 用單一原廠條碼比價搶 Buy Box；(2) <strong>體驗型反向護城河</strong>：比照 Gazelle 與 Zappos，針對單價可達 $2,000+ 的仿真 Airsoft 收藏玩家與新手，提供純電商給不了的誠實諮詢、調校維修、Nashua 免稅與漆彈場地結盟體驗。", en: "<strong>Two applications:</strong> (1) <strong>Bundling/Aggregation:</strong> Combine markers, masks, gear, and paintballs into curated starter/pro bundles with distinct SKUs that Amazon can't directly price-match; (2) <strong>Experience moat:</strong> Like Zappos/Gazelle, serve $2k+ airsoft collectors and beginners with honest consultation, tuning, Nashua tax-free shopping, and local field partnerships." }
+  },
+  {
+    id: "q12", lv: 3, type: "short", node: "pr8_mkt",
+    q: { zh: "【比較】比較 SAP（PR Ch8）與 Amazon（Zhu & Liu / X Fire）在「跨足夥伴業務」上的治理差異，並評論為什麼 Amazon 即使這樣做短期仍持續稱霸？", en: "[Compare & Critique] Contrast SAP's partner governance (PR Ch8) with Amazon's Marketplace entry—and explain why Amazon still thrives despite partner resentment." },
+    ans: { zh: "<strong>治理對比：</strong>SAP 提前 18–24 月公布路線圖並承諾合理合作／收購，追求長期公平信任；Amazon 則無預警挖數據直採並偏心 Buy Box。<br><strong>為何仍稱霸（PR Ch8 批判視角）：</strong>PR Ch8 坦言「公平不是創造財富的唯一途徑」——Amazon 憑藉 68% 市占、Prime 會員消費 3 倍黏著度與 FBA 基礎設施形成強大鎖定，讓賣家「恨它卻離不開它」（Mighty Oak 老闆名言：<em>We don't have to sell on Amazon, but we do</em>）；但長期仍埋下賣家減少上架新品與反壟斷監管的隱憂。", en: "<strong>Contrast:</strong> SAP signals 18–24 months ahead and buys out/partners fairly; Amazon mines live data to enter unannounced with Buy Box priority.<br><strong>Why Amazon still dominates:</strong> As PR Ch8 notes, unfair platforms can still thrive when buyer lock-in is huge (68% U.S. share, Prime 3× spend, FBA)—trapping sellers who 'don't have to sell on Amazon, but do,' though risking long-run innovation erosion and antitrust scrutiny." }
+  },
+  {
+    id: "q13", lv: 3, type: "short", node: "xf_can",
+    q: { zh: "【決策】站在 2016 年底 Case (A) 結尾，你建議 Steve Jr. 答應還是拒絕 Amazon 代表「進軍 Amazon.ca」的邀約？請提出附帶條件的策略方案。", en: "[Decision] At the end of Case (A) in 2016, should Steve Jr. accept or reject Amazon's pitch to sell on Amazon.ca? Propose a conditional strategy." },
+    ans: { zh: "<strong>建議「現階段暫緩，並反向轉作談判籌碼」：</strong>加拿大電商規模僅 $26.83B（不到美國 10%），Amazon.ca 市占僅 7%（非獨大），卻熱情邀約甚至提議面談，意味其亟需 X Fire 免費拓品與測市場。若 X Fire 直接帶主力標準品過去，只是重演被收割劇本。<br><strong>附帶條件方案：</strong>(1) 先以 Amazon.ca 進駐意願為籌碼，要求 Amazon 協助落實美國站 MAP 或保護措施；(2) 若決定小規模搶先卡位，只上架「獨家套組／自有品牌／長尾配件」，絕不放核心標準暢銷品；(3) 先在美國談妥供應商防直採與退貨條款再談跨境。", en: "<strong>Recommend holding off and flipping the pitch into leverage:</strong> Canada's $26.83B market (<10% of U.S.) and Amazon.ca's modest 7% share mean X Fire isn't forced to join—and eager outreach signals Amazon needs an unpaid pioneer.<br><strong>Conditional plan:</strong> (1) Trade Amazon.ca participation for U.S. MAP/seller protections; (2) if piloting early, list only exclusive bundles or niche tail items, never core branded hits; (3) lock in supplier agreements first." }
+  },
+  {
+    id: "q14", lv: 3, type: "short", node: "zl15_data",
+    q: { zh: "【批判】從「短期消費者福利」與「長期生態系創新」兩個維度，批判評估 Amazon 親自下場與第三方賣家競爭的利弊。", en: "[Critique] Evaluate Amazon's direct entry into third-party product spaces across two lenses: short-run consumer welfare vs. long-run ecosystem innovation." },
+    ans: { zh: "<strong>短期利多（消費者）：</strong>Zhu & Liu 發現 Amazon 切入雖未必大幅壓低標價，但因 Prime／免運普及降低了消費者總入手成本並擴大需求（符合 Bezos 顧客至上邏輯）。<br><strong>長期隱憂（生態系）：</strong>實證同時顯示受創小賣家在 Marketplace 的成長意願下降；若賣家發現「開發熱銷品只會被平台收割」，未來便不再願意引進創新或利基商品，最終反而減少品類多樣性、損害消費者長期選擇與整體生態健康。", en: "<strong>Short-run gain (consumers):</strong> Zhu & Liu find Amazon's entry widens free shipping, cutting total buyer cost and lifting demand.<br><strong>Long-run harm (ecosystem):</strong> Affected small sellers pull back growth; if innovators expect cherry-picking, fewer novel/niche products get introduced, shrinking variety and hurting consumers over time." }
+  }
+];
+
+const GLOSSARY_DATA = [
+  { b: "b1", node: "pr8", term: { zh: "平台治理", en: "Platform Governance" }, def: { zh: "決定誰能參與生態系、如何分配價值與如何解決衝突的整套規則。", en: "The set of rules governing who participates in an ecosystem, how value is divided, and how conflicts are resolved." }, plain: { zh: "像經營一個國家的憲法與交通規則，重點是讓所有願意出力的人都覺得公平、想留下來。", en: "Like a city's constitution and traffic code—keeping the system fair so contributors stay." } },
+  { b: "b1", node: "pr8_fail", term: { zh: "市場失靈", en: "Market Failure" }, def: { zh: "放任自由交易時，應該發生的好互動沒發生，或出現詐欺、濫用等壞互動的狀態（主因：資訊不對稱、外部性、獨占力、風險）。", en: "When unregulated markets fail to produce fair interactions or allow bad/deceptive ones (asymmetry, externalities, monopoly, risk)." }, plain: { zh: "好東西買不到、買到的卻是假貨或害到旁人，就是市場失靈。", en: "When honest trades stall or scams and spillovers run wild." } },
+  { b: "b1", node: "pr8_fail", term: { zh: "Alvin Roth 四大市場槓桿", en: "Roth's Four Market Levers" }, def: { zh: "諾貝爾獎得主提出的良性市場設計要件：安全性（Safety）、厚度（Thickness）、減少擁擠（Congestion）、排除厭惡行為（Repugnant Activity）。", en: "Nobel laureate Alvin Roth's levers for healthy markets: safety, thickness, low congestion, and curbing repugnant activity." }, plain: { zh: "交易安心、配對夠多、不會被爛廣告塞爆、禁止違背公序良俗的黑市交易。", en: "Safe trades, deep liquidity, zero spam clutter, and banning taboo transactions." } },
+  { b: "b1", node: "pr8_mkt", term: { zh: "社會貨幣", en: "Social Currency" }, def: { zh: "以人際關係、聲望、按讚、分享、積分等非金錢形式衡量的主觀經濟價值（源自 Fun, Fame, Fortune）。", en: "Intangible value rooted in relationships, reputation, likes, shares, or community points (Fun, Fame, Fortune)." }, plain: { zh: "在論壇拿到高分徽章或被大家按讚崇拜，就算沒領現金也很有成就感，甚至能被平台當成『貨幣供給』來刺激活動。", en: "Badges, karma, and prestige motivate work without cash—and platforms can double points like a central bank." } },
+  { b: "b1", node: "pr8_self", term: { zh: "中國牆／中立部門", en: "Chinese Wall (Neutral Unit)" }, def: { zh: "平台內部為避免利益衝突而設立的獨立防火牆單位（如 Intel IAL），獨立於既有產品線、公平協調內外部夥伴。", en: "An independent internal unit walled off from competing product lines (e.g., Intel IAL) to mediate ecosystem conflicts fairly." }, plain: { zh: "裁判跟球隊分開獨立運作、不能互相通風報信，外面的合作夥伴才敢相信比賽是公平的。", en: "Keeping the referee strictly separate from the home team so outside partners trust the game." } },
+  { b: "b1", node: "pr8_self", term: { zh: "自我設計治理", en: "Design for Self-Design" }, def: { zh: "讓平台成員能自由協作、實驗並在環境變化時共同更新規則的動態自我修復治理層次。", en: "Adaptive governance enabling members to collaborate, experiment, and evolve rules as ecosystems shift." }, plain: { zh: "不是把規則刻在石碑上永不修改，而是設計一套「規則自己會跟著時代升級」的機制。", en: "Building rules that can safely update themselves as user habits and rivals evolve." } },
+  { b: "b2", node: "hw13_cont", term: { zh: "轉售商—多邊平台光譜", en: "Reseller–MSP Continuum" }, def: { zh: "衡量中介企業對交易控制程度的連續光譜：左端為買斷控價履約的純轉售商，右端為僅媒合不擁貨的純多邊平台。", en: "The spectrum of intermediary control from pure Reseller (owns stock, sets price) to pure Multisided Platform (pure matchmaker)." }, plain: { zh: "一邊是全包服務的超市，一邊是只租場地的市集，Amazon 則是依不同商品左右橫跳的混血兒。", en: "Supermarket on the left, flea-market landlord on the right—and hybrids like Amazon straddling both." } },
+  { b: "b2", node: "hw13_4f", term: { zh: "聚合與搭售效應", en: "Aggregation & Bundling Effects" }, def: { zh: "多項產品或專利合在一起賣比拆開單賣對買家更有價值，或可藉互補定價／帶路雞（Loss-leader）放大總收益的效應。", en: "When grouping products/patents together creates far higher buyer value or unlocks cross-subsidy pricing impossible for solo sellers." }, plain: { zh: "一根筷子容易折斷、一把才有用；賣場把熱狗賣便宜（帶路雞）吸人進來買高毛利家電也是同一招。", en: "One smartphone patent is weak alone, a bundle is formidable; cheap Costco gas draws shoppers into high-margin aisles." } },
+  { b: "b2", node: "hw13_dyn", term: { zh: "反向顛覆", en: "Reverse Disruption" }, def: { zh: "新創「轉售商」反過來挑戰成熟「多邊平台」，在平台特定縫隙中聚合供需或提供更省心體驗的現象（如 Gazelle 切入 eBay）。", en: "When focused upstart resellers challenge established marketplaces by offering superior convenience or aggregation (e.g., Gazelle vs. eBay)." }, plain: { zh: "大家都以為平台一定消滅傳統盤商，但只要平台太麻煩，專精服務的新盤商反而能從大平台嘴裡搶肉吃。", en: "Even giant marketplaces leave friction pockets where nimble resellers win by making life effortless." } },
+  { b: "b3", node: "zl15", term: { zh: "亦友亦敵（平台攻擊）", en: "Frenemy / Platform Entry" }, def: { zh: "平台經營者從純粹撮合者跨足與自家第三方互補者直接競爭的現象（如 Amazon 自營切入第三方熱銷品、Twitter 推 Periscope 取代 Meerkat）。", en: "When a platform owner shifts from matchmaker to direct rival in its own complementors' winning product spaces." }, plain: { zh: "昨天幫你引流的好夥伴，今天看你賣得好就自己跳下來賣同一款，成了又愛又恨的敵友。", en: "Yesterday's growth partner becomes today's fiercest rival once your listing proves demand." } },
+  { b: "b3", node: "zl15_trig", term: { zh: "亞馬遜物流（FBA）", en: "Fulfillment by Amazon (FBA)" }, def: { zh: "賣家先將商品批寄至 Amazon 倉儲，由 Amazon 負責揀貨、包裝、配送、客服與 Prime 資格（X Fire 除 15% 佣金外另付約 5%）。", en: "Program where sellers bulk-ship stock to Amazon warehouses for picking, packing, shipping, Prime badge, and customer service." }, plain: { zh: "花錢把倉儲送貨和客訴全外包給 Amazon，不只搶 Buy Box 必備，還意外降低 Amazon 自己進貨搶賣的衝動。", en: "Outsourcing logistics and returns to Amazon—vital for the Buy Box, and surprisingly lowers Amazon's urge to poach." } },
+  { b: "b4", node: "xf_map", term: { zh: "最低廣告價政策（MAP）", en: "Minimum Advertised Price (MAP)" }, def: { zh: "製造商單方面設定零售商公開標價（含網購售價）不得低於之門檻；在美國依 1919 年 Colgate 判例合法，違者可遭停止供貨授權。", en: "A manufacturer's unilateral floor on advertised/online posted prices (legal since 1919 Colgate ruling), enforced by terminating supply." }, plain: { zh: "原廠規定的『最低公開標價防線』，防止電商殺價殺到爛、保護有店租與專業人員的實體店能活下去。", en: "A brand's posted-price floor designed to stop online race-to-the-bottom pricing from wiping out specialty brick-and-mortar shops." } },
+  { b: "b4", node: "xf_map", term: { zh: "黃金購物車（Buy Box）", en: "Amazon Buy Box" }, def: { zh: "Amazon 商品頁上唯一顯眼的「加入購物車」按鈕；當多家賣家賣同款品時由不公開演算法決定誰贏得此位，決定絕大多數銷量。", en: "The primary 'Add to Cart' box on an Amazon product page awarded by a secret algorithm when multiple sellers offer the same item." }, plain: { zh: "賣場最黃金的結帳按鈕，沒搶到它客人幾乎不會往下滑找你——而 Amazon 自營即使稍貴也常把按鈕給自己。", en: "The default checkout button driving almost all clicks—and Amazon often awards it to itself even at slightly higher prices." } },
+  { b: "b4", node: "xf_strat", term: { zh: "賣家自配送 Prime（SFP）", en: "Seller Fulfilled Prime (SFP)" }, def: { zh: "Amazon 2015 年推出的方案，允許履約紀錄優良的第三方賣家自行發貨卻仍可標註 Prime 資格以競逐 Buy Box。", en: "Launched in 2015, letting top-rated Marketplace sellers ship from their own inventory while keeping the Prime badge." }, plain: { zh: "不用把貨全押進 Amazon 倉庫，只要自家出貨夠快夠穩也能掛上 Prime 徽章搶曝光。", en: "Keep your stock in-house for high-touch gear while still earning the coveted Prime badge." } },
+  { b: "b4", node: "xf_strat", term: { zh: "櫃檯後的權力", en: "Power Behind the Counter" }, def: { zh: "專業實體店店員憑藉顧客信任，透過面對面諮詢主動推薦 A 品牌而非 B 品牌、藉此制衡上游供應商的影響力。", en: "A specialty shop's leverage over suppliers through trusted in-store staff who steer customers toward or away from specific brands." }, plain: { zh: "小店進貨量雖不大，但客人進門都會問老闆買哪支槍比較好——這句話就是跟原廠談判的籌碼。", en: "Even a small shop has real clout when shoppers ask staff which brand to buy—and suppliers know it." } },
+  { b: "b4", node: "xf_strat", term: { zh: "多棲避險", en: "Multi-homing" }, def: { zh: "賣家同時在多個競爭平台或自有通路（如官網、Jet.com/Walmart、eBay）經營，以降低被單一平台套牢與抽成風險的策略。", en: "Operating across multiple competing platforms and owned channels (own site, Jet/Walmart, eBay) to reduce single-platform lock-in." }, plain: { zh: "別把雞蛋全放進 Amazon 一個籃子，就算其他籃子現在還小，也得提早培養備援客源。", en: "Don't leave 80% of your livelihood on one platform—cultivate owned traffic and rival channels before you need them." } }
+];
+</script>
+<script>
+(function() {
+  const LS_KEY = "w13_study_quiz_v1";
+  const STATE = {
+    lang: "zh",
+    tab: "overview",
+    selectedId: "root",
+    expanded: new Set(),
+    zoom: 1,
+    caseFilter: "all",
+    quizFilter: "all",
+    quizMissedOnly: false,
+    quizRevealed: {},
+    quizChosen: {},
+    quizStatus: {}, // id -> 'ok' | 'again'
+    calc: { rev: 2809, amzPct: 80, feePct: 20, gmPct: 38, poachPct: 25 },
+    risk: { demand: true, multiSeller: true, lowShip: true, highPrice: true, highRate: true, useFba: true }
+  };
+
+  // Load persisted quiz progress safely
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") STATE.quizStatus = parsed;
+    }
+  } catch (_) {}
+
+  function saveQuiz() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(STATE.quizStatus)); } catch (_) {}
+  }
+
+  // Index tree nodes + parent map
+  const NODE_MAP = {};
+  const PARENT_MAP = {};
+  function indexTree(node, parentId, depth) {
+    node._depth = depth;
+    NODE_MAP[node.id] = node;
+    if (parentId) PARENT_MAP[node.id] = parentId;
+    (node.children || []).forEach(ch => indexTree(ch, node.id, depth + 1));
+  }
+  indexTree(TREE_DATA, null, 0);
+
+  function initExpandByViewport() {
+    STATE.expanded.clear();
+    const maxD = window.innerWidth <= 900 ? 0 : 1; // depth 0 expanded -> shows Lv1; depth 1 expanded -> shows Lv2
+    Object.values(NODE_MAP).forEach(n => {
+      if (n.children && n.children.length && n._depth <= maxD) STATE.expanded.add(n.id);
+    });
+  }
+  initExpandByViewport();
+
+  const t = (obj) => (obj && typeof obj === "object" ? (obj[STATE.lang] ?? obj.zh ?? "") : (obj ?? ""));
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function getBranchColor(branch) {
+    const cs = getComputedStyle(document.body);
+    return (cs.getPropertyValue("--" + (branch || "b1")) || "#2563eb").trim();
+  }
+  function getBranchSoft(branch) {
+    const cs = getComputedStyle(document.body);
+    return (cs.getPropertyValue("--" + (branch || "b1") + "-soft") || "rgba(37,99,235,0.1)").trim();
+  }
+
+  // Word-safe text wrapping for SVG nodes
+  function wrapLabel(text, maxWidthPx, fontSize) {
+    const tokens = text.match(/[A-Za-z0-9.%\-\/]+|\s|[^\sA-Za-z0-9]/g) || [text];
+    const noStartPunct = /^[，。、；：！？）》」』.,;:!?)%]$/;
+    const tokWidth = (tk) => {
+      let w = 0;
+      for (const ch of tk) w += /[\x00-\x7F]/.test(ch) ? fontSize * 0.6 : fontSize;
+      return w;
+    };
+    const lines = [];
+    let cur = "", curW = 0;
+    for (const tk of tokens) {
+      if (tk === " " && !cur) continue;
+      const w = tokWidth(tk);
+      if (cur && curW + w > maxWidthPx && !noStartPunct.test(tk)) {
+        lines.push(cur.trimEnd());
+        cur = tk.trimStart();
+        curW = tokWidth(cur);
+      } else {
+        cur += tk;
+        curW += w;
+      }
+    }
+    if (cur.trim()) lines.push(cur.trimEnd());
+    return lines.length ? lines : [text];
+  }
+
+  function ancestorPath(id) {
+    const set = new Set();
+    let cur = id;
+    while (cur) {
+      set.add(cur);
+      cur = PARENT_MAP[cur];
+    }
+    return set;
+  }
+
+  function expandToNode(id) {
+    let cur = PARENT_MAP[id];
+    while (cur) {
+      STATE.expanded.add(cur);
+      cur = PARENT_MAP[cur];
+    }
+    const n = NODE_MAP[id];
+    if (n && n.children && n.children.length) STATE.expanded.add(id);
+  }
+
+  // --- Render Header & Tabs ---
+  function renderChrome() {
+    document.getElementById("brandTitle").textContent = t(UI.brandTitle);
+    document.getElementById("brandSub").textContent = t(UI.brandSub);
+    document.getElementById("globalSearch").placeholder = t(UI.searchPh);
+    document.getElementById("langBtn").textContent = STATE.lang === "zh" ? "EN" : "中文";
+    document.getElementById("siteFooter").innerHTML = t(UI.footer);
+
+    const tb = document.getElementById("tabbar");
+    tb.innerHTML = UI.tabs.map(tab =>
+      `<button type="button" role="tab" aria-selected="${STATE.tab === tab.id}" class="tab-btn ${STATE.tab === tab.id ? "active" : ""}" data-tab="${tab.id}">${esc(tab[STATE.lang])}</button>`
+    ).join("");
+    tb.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+  }
+
+  function switchTab(tabId, updateHash = true) {
+    if (!UI.tabs.some(x => x.id === tabId)) tabId = "overview";
+    STATE.tab = tabId;
+    if (updateHash && location.hash !== "#" + tabId) {
+      try { history.replaceState(null, "", "#" + tabId); } catch (_) { location.hash = "#" + tabId; }
+    }
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const target = document.getElementById("view-" + tabId);
+    if (target) target.classList.add("active");
+    if (tabId !== "mindmap") closeMobileSheet();
+    renderChrome();
+    renderCurrentView();
+  }
+
+  function jumpToNode(nodeId) {
+    if (!NODE_MAP[nodeId]) return;
+    STATE.selectedId = nodeId;
+    expandToNode(nodeId);
+    switchTab("mindmap");
+    if (window.innerWidth <= 900) openMobileSheet();
+    setTimeout(() => ensureNodeVisible(nodeId), 60);
+  }
+
+  // --- View 1: Overview ---
+  function renderOverview() {
+    const el = document.getElementById("view-overview");
+    const d = OVERVIEW_DATA;
+    el.innerHTML = `
+      <div class="thesis-box">
+        <div class="thesis-kicker">${esc(t(d.thesisKicker))}</div>
+        <div class="thesis-text">${esc(t(d.thesis))}</div>
+      </div>
+      <div class="stat-row">
+        ${d.stats.map(s => `
+          <div class="stat-card" style="border-top:4px solid var(--${s.col})">
+            <div class="stat-val" style="color:var(--${s.col})">${esc(s.val)}</div>
+            <div class="stat-lbl">${esc(t(s.lbl))}</div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="card">
+        <h2 class="section-h">${esc(t(d.pointsTitle))}</h2>
+        <div style="display:grid;gap:10px;">
+          ${d.points.map(p => `
+            <div style="padding:10px 12px;border-radius:10px;background:var(--surface-2);border-left:4px solid var(--${p.b});">
+              <div>${t(p)}</div>
+              <button type="button" class="jump-link" data-jump="${p.node}">↗ ${esc(t(NODE_MAP[p.node].label))}</button>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-h">${esc(t(d.cmpTitle))}</h2>
+        <div class="table-wrap">
+          <table class="cmp">
+            <thead><tr>${d.cmpHeaders[STATE.lang].map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+            <tbody>
+              ${d.cmpRows.map(r => `<tr>${r[STATE.lang].map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-h">${esc(t(d.routeTitle))}</h2>
+        <div class="grid-2">
+          ${d.routes.map(r => `
+            <button type="button" class="btn" style="text-align:left;padding:12px 14px;height:auto;line-height:1.5;" data-goto-tab="${r.tab}">
+              ${esc(r[STATE.lang])} →
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+    el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jumpToNode(b.dataset.jump));
+    el.querySelectorAll("[data-goto-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.gotoTab));
+  }
+
+  // --- View 2: Mind Map (SVG Left-to-Right Tree) ---
+  let LAST_POS = {};
+  function renderMindMap() {
+    const tb = document.getElementById("mmToolbar");
+    tb.innerHTML = `
+      <button type="button" class="btn btn-sm" id="mmExpandAll">${esc(t(UI.mm.expandAll))}</button>
+      <button type="button" class="btn btn-sm" id="mmLv1">${esc(t(UI.mm.lv1Only))}</button>
+      <button type="button" class="btn btn-sm" id="mmZoomOut">−</button>
+      <span style="font-size:12.5px;font-weight:700;color:var(--muted);min-width:44px;text-align:center;">${Math.round(STATE.zoom * 100)}%</span>
+      <button type="button" class="btn btn-sm" id="mmZoomIn">＋</button>
+      <button type="button" class="btn btn-sm" id="mmFit">${esc(t(UI.mm.fit))}</button>
+      <div class="mm-legend">
+        ${["b1","b2","b3","b4"].map(b => `<span class="pill pill-${b}">${esc(t(UI.branches[b]))}</span>`).join("")}
+      </div>
+    `;
+    document.getElementById("mmExpandAll").onclick = () => {
+      Object.values(NODE_MAP).forEach(n => { if (n.children && n.children.length) STATE.expanded.add(n.id); });
+      drawSvgTree();
+    };
+    document.getElementById("mmLv1").onclick = () => {
+      STATE.expanded.clear();
+      STATE.expanded.add("root");
+      drawSvgTree();
+    };
+    document.getElementById("mmZoomIn").onclick = () => { STATE.zoom = Math.min(1.6, +(STATE.zoom + 0.15).toFixed(2)); renderMindMap(); };
+    document.getElementById("mmZoomOut").onclick = () => { STATE.zoom = Math.max(0.55, +(STATE.zoom - 0.15).toFixed(2)); renderMindMap(); };
+    document.getElementById("mmFit").onclick = fitMindMapWidth;
+
+    drawSvgTree();
+    renderDetailPanel();
+  }
+
+  function drawSvgTree() {
+    const svg = document.getElementById("mmSvg");
+    const depthW = [142, 174, 206, 214];
+    const hGap = 52;
+    const vGap = 14;
+    const padX = 28, padY = 28;
+    const fontSize = 13.5;
+    const lineH = 19;
+
+    const layoutNodes = [];
+    const layoutLinks = [];
+    LAST_POS = {};
+
+    function measureBox(node) {
+      const w = depthW[Math.min(node._depth, depthW.length - 1)];
+      const txt = t(node.label);
+      const lines = wrapLabel(txt, w - 26, fontSize);
+      const h = Math.max(42, lines.length * lineH + 18);
+      return { w, h, lines };
+    }
+
+    function depthX(d) {
+      let x = padX;
+      for (let i = 0; i < d; i++) x += depthW[Math.min(i, depthW.length - 1)] + hGap;
+      return x;
+    }
+
+    let cursorY = padY;
+    function layout(node) {
+      const box = measureBox(node);
+      const x = depthX(node._depth);
+      const hasKids = !!(node.children && node.children.length);
+      const isOpen = hasKids && STATE.expanded.has(node.id);
+      let y;
+      if (!isOpen) {
+        y = cursorY;
+        cursorY += box.h + vGap;
+      } else {
+        const kidLayouts = node.children.map(ch => layout(ch));
+        const first = kidLayouts[0];
+        const last = kidLayouts[kidLayouts.length - 1];
+        const midY = ((first.y + first.h / 2) + (last.y + last.h / 2)) / 2;
+        y = midY - box.h / 2;
+        kidLayouts.forEach(kl => {
+          layoutLinks.push({ from: node.id, to: kl.id, branch: kl.node.branch, x1: x + box.w, y1: y + box.h / 2, x2: kl.x, y2: kl.y + kl.h / 2 });
+        });
+      }
+      const item = { id: node.id, node, x, y, w: box.w, h: box.h, lines: box.lines, hasKids, isOpen };
+      layoutNodes.push(item);
+      LAST_POS[node.id] = item;
+      return item;
+    }
+
+    layout(TREE_DATA);
+
+    let maxX = 0, maxY = 0;
+    layoutNodes.forEach(n => {
+      if (n.x + n.w + 42 > maxX) maxX = n.x + n.w + 42;
+      if (n.y + n.h + padY > maxY) maxY = n.y + n.h + padY;
+    });
+
+    const activeSet = ancestorPath(STATE.selectedId);
+    const cs = getComputedStyle(document.body);
+    const surf = (cs.getPropertyValue("--surface") || "#ffffff").trim();
+    const txtCol = (cs.getPropertyValue("--text") || "#0f172a").trim();
+    const lineCol = (cs.getPropertyValue("--line") || "#cbd5e1").trim();
+
+    svg.setAttribute("viewBox", `0 0 ${maxX} ${maxY}`);
+    svg.setAttribute("width", Math.round(maxX * STATE.zoom));
+    svg.setAttribute("height", Math.round(maxY * STATE.zoom));
+    svg.dataset.rawW = maxX;
+
+    let html = "";
+    // Links first
+    layoutLinks.forEach(lk => {
+      const onPath = activeSet.has(lk.from) && activeSet.has(lk.to);
+      const col = getBranchColor(lk.branch);
+      const mx = (lk.x1 + lk.x2) / 2;
+      const d = `M ${lk.x1} ${lk.y1} C ${mx} ${lk.y1}, ${mx} ${lk.y2}, ${lk.x2} ${lk.y2}`;
+      html += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${onPath ? 3.2 : 1.7}" opacity="${onPath ? 0.95 : 0.3}" />`;
+    });
+
+    // Nodes
+    layoutNodes.forEach(n => {
+      const isSel = n.id === STATE.selectedId;
+      const onPath = activeSet.has(n.id);
+      const col = getBranchColor(n.node.branch);
+      const soft = getBranchSoft(n.node.branch);
+      const fill = n.id === "root" ? col : (isSel ? soft : surf);
+      const textFill = n.id === "root" ? "#ffffff" : txtCol;
+      const stroke = isSel || onPath ? col : lineCol;
+      const sw = isSel ? 2.8 : (onPath ? 1.8 : 1.2);
+
+      const textStartY = n.y + (n.h - (n.lines.length - 1) * lineH) / 2 + 4.5;
+      const tspans = n.lines.map((ln, idx) =>
+        `<tspan x="${n.x + 12}" dy="${idx === 0 ? 0 : lineH}">${esc(ln)}</tspan>`
+      ).join("");
+
+      html += `<g class="mm-node" data-id="${n.id}" role="button" tabindex="0" aria-label="${esc(t(n.node.label))}" style="cursor:pointer;">
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+        ${n.id !== "root" ? `<rect x="${n.x}" y="${n.y}" width="5" height="${n.h}" rx="2" fill="${col}" />` : ""}
+        <text y="${textStartY}" font-size="${fontSize}" font-weight="${isSel || n.node._depth <= 1 ? 800 : 600}" fill="${textFill}">${tspans}</text>
+      </g>`;
+
+      if (n.hasKids) {
+        const cx = n.x + n.w;
+        const cy = n.y + n.h / 2;
+        html += `<g class="mm-toggle" data-toggle="${n.id}" role="button" tabindex="0" aria-label="Toggle ${esc(t(n.node.label))}" style="cursor:pointer;">
+          <circle cx="${cx}" cy="${cy}" r="18" fill="transparent" />
+          <circle cx="${cx}" cy="${cy}" r="10" fill="${surf}" stroke="${col}" stroke-width="1.8" />
+          <text x="${cx}" y="${cy + 4.5}" text-anchor="middle" font-size="13" font-weight="900" fill="${col}">${n.isOpen ? "−" : "+"}</text>
+        </g>`;
+      }
+    });
+
+    svg.innerHTML = html;
+
+    svg.querySelectorAll(".mm-node").forEach(g => {
+      const id = g.dataset.id;
+      const activate = () => {
+        STATE.selectedId = id;
+        const nd = NODE_MAP[id];
+        if (nd.children && nd.children.length) STATE.expanded.add(id);
+        drawSvgTree();
+        renderDetailPanel();
+        if (window.innerWidth <= 900) openMobileSheet();
+        ensureNodeVisible(id);
+      };
+      g.onclick = activate;
+      g.onkeydown = (e) => {
+        if (e.key === "Enter") { e.preventDefault(); activate(); }
+        else if (e.key === " ") {
+          e.preventDefault();
+          toggleExpand(id);
+        }
+      };
+    });
+
+    svg.querySelectorAll(".mm-toggle").forEach(g => {
+      const id = g.dataset.toggle;
+      const act = (e) => { e.stopPropagation(); toggleExpand(id); };
+      g.onclick = act;
+      g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } };
+    });
+  }
+
+  function toggleExpand(id) {
+    if (STATE.expanded.has(id)) STATE.expanded.delete(id);
+    else STATE.expanded.add(id);
+    drawSvgTree();
+  }
+
+  function fitMindMapWidth() {
+    const stage = document.getElementById("mmStage");
+    const svg = document.getElementById("mmSvg");
+    const rawW = Number(svg.dataset.rawW || 900);
+    if (stage.clientWidth > 100 && rawW > 0) {
+      STATE.zoom = Math.max(0.5, Math.min(1.25, +((stage.clientWidth - 20) / rawW).toFixed(2)));
+      renderMindMap();
+    }
+  }
+
+  function ensureNodeVisible(id) {
+    const stage = document.getElementById("mmStage");
+    const pos = LAST_POS[id];
+    if (!stage || !pos) return;
+    const cx = (pos.x + pos.w / 2) * STATE.zoom;
+    const cy = (pos.y + pos.h / 2) * STATE.zoom;
+    const targetLeft = Math.max(0, cx - stage.clientWidth / 2);
+    const targetTop = Math.max(0, cy - stage.clientHeight / 2);
+    stage.scrollTo({ left: targetLeft, top: targetTop, behavior: "smooth" });
+  }
+
+  function renderDetailPanel() {
+    const el = document.getElementById("mmDetail");
+    const n = NODE_MAP[STATE.selectedId] || TREE_DATA;
+    const rels = (n.related || []).filter(rid => NODE_MAP[rid]);
+    el.innerHTML = `
+      <div class="sheet-handle">
+        <span class="pill pill-${n.branch}">${esc(t(UI.branches[n.branch]))}</span>
+        <button type="button" class="btn btn-sm" id="closeSheetBtn">${esc(t(UI.mm.closeSheet))}</button>
+      </div>
+      <div class="desktop-branch-badge" style="margin-bottom:6px;">
+        <span class="pill pill-${n.branch}">${esc(t(UI.branches[n.branch]))}</span>
+      </div>
+      <h3 style="font-size:18px;font-weight:900;margin-bottom:4px;">${esc(t(n.label))}</h3>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">${esc(t(UI.mm.hint))}</p>
+
+      <div class="ce-block cause">
+        <div class="ce-lbl" style="color:var(--b2)">${esc(t(UI.mm.cause))}</div>
+        <div>${esc(t(n.cause))}</div>
+      </div>
+      <div class="ce-block point">
+        <div class="ce-lbl" style="color:var(--b1)">${esc(t(UI.mm.point))}</div>
+        <div>${esc(t(n.point))}</div>
+      </div>
+      <div class="ce-block effect">
+        <div class="ce-lbl" style="color:var(--b4)">${esc(t(UI.mm.effect))}</div>
+        <div>${esc(t(n.effect))}</div>
+      </div>
+      ${n.plain ? `
+        <div class="ce-block plain">
+          <div class="ce-lbl"><span>💡 ${esc(t(UI.mm.plain))}</span> <span class="pill-ext">${esc(t(UI.mm.extBadge))}</span></div>
+          <div>${esc(t(n.plain))}</div>
+        </div>
+      ` : ""}
+      <div class="ce-block ask">
+        <div class="ce-lbl" style="color:var(--b3)">🎯 ${esc(t(UI.mm.ask))}</div>
+        <div>${esc(t(n.ask))}</div>
+      </div>
+      ${rels.length ? `
+        <div style="margin-top:10px;">
+          <div style="font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:4px;">${esc(t(UI.mm.related))}</div>
+          ${rels.map(rid => `<button type="button" class="jump-link" data-jump="${rid}">↗ ${esc(t(NODE_MAP[rid].label))}</button>`).join("")}
+        </div>
+      ` : ""}
+    `;
+    const closeBtn = document.getElementById("closeSheetBtn");
+    if (closeBtn) closeBtn.onclick = closeMobileSheet;
+    el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jumpToNode(b.dataset.jump));
+  }
+
+  function openMobileSheet() {
+    document.getElementById("mmDetail").classList.add("open");
+    document.body.classList.add("sheet-open");
+  }
+  function closeMobileSheet() {
+    document.getElementById("mmDetail").classList.remove("open");
+    document.body.classList.remove("sheet-open");
+  }
+
+  // Desktop drag panning on mind map stage
+  (function initPan() {
+    const stage = document.getElementById("mmStage");
+    let down = false, sx = 0, sy = 0, sl = 0, st = 0;
+    stage.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".mm-node, .mm-toggle")) return;
+      down = true; sx = e.pageX; sy = e.pageY; sl = stage.scrollLeft; st = stage.scrollTop;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!down) return;
+      stage.scrollLeft = sl - (e.pageX - sx);
+      stage.scrollTop = st - (e.pageY - sy);
+    });
+    window.addEventListener("mouseup", () => { down = false; });
+  })();
+
+  // --- View 3: Causal Chain ---
+  function renderCausal() {
+    const el = document.getElementById("view-causal");
+    el.innerHTML = CAUSAL_DATA.map(grp => `
+      <div class="phase-group">
+        <div class="phase-head">
+          <span class="pill pill-${grp.color}">${esc(t(grp.phase))}</span>
+        </div>
+        ${grp.steps.map(s => `
+          <div class="step-card" style="border-left-color:var(--${grp.color})">
+            <div class="step-num">STEP ${s.n} / 12</div>
+            <div class="step-title">${esc(t(s.title))}</div>
+            <p style="margin-bottom:4px;"><strong>${STATE.lang === "zh" ? "因為：" : "Because: "}</strong>${esc(t(s.because))}</p>
+            <p><strong>${STATE.lang === "zh" ? "所以：" : "So: "}</strong>${esc(t(s.so))}</p>
+            <button type="button" class="jump-link" data-jump="${s.node}">↗ ${esc(t(NODE_MAP[s.node].label))}</button>
+          </div>
+        `).join("")}
+      </div>
+    `).join("");
+    el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jumpToNode(b.dataset.jump));
+  }
+
+  // --- View 4: Cases ---
+  function renderCases() {
+    const el = document.getElementById("view-cases");
+    const filters = [
+      { id: "all", zh: "全部案例 (8)", en: "All Cases (8)" },
+      { id: "b1", zh: "PR Ch8 治理 (4)", en: "PR Ch8 Governance (4)" },
+      { id: "b2", zh: "Hagiu & Wright (2)", en: "Hagiu & Wright (2)" },
+      { id: "b3", zh: "Zhu & Liu (1)", en: "Zhu & Liu (1)" },
+      { id: "b4", zh: "X Fire 個案 (1)", en: "X Fire Case (1)" }
+    ];
+    const list = STATE.caseFilter === "all" ? CASES_DATA : CASES_DATA.filter(c => c.branch === STATE.caseFilter);
+    el.innerHTML = `
+      <div class="filter-bar">
+        ${filters.map(f => `<button type="button" class="btn btn-sm filter-btn ${STATE.caseFilter === f.id ? "active" : ""}" data-cf="${f.id}">${esc(f[STATE.lang])}</button>`).join("")}
+      </div>
+      <div class="case-grid">
+        ${list.map(c => `
+          <article class="case-card">
+            <div><span class="pill pill-${c.branch}">${esc(t(c.tag))}</span></div>
+            <h3 style="font-size:17px;font-weight:800;">${esc(t(c.title))}</h3>
+            <p style="font-size:14px;color:var(--muted);"><strong>${STATE.lang === "zh" ? "簡單背景：" : "Background: "}</strong>${esc(t(c.bg))}</p>
+            <div class="case-flow">
+              <div><strong>${STATE.lang === "zh" ? "① 事件：" : "1. Event: "}</strong>${esc(t(c.event))}</div>
+              <div><strong>${STATE.lang === "zh" ? "② 原因：" : "2. Cause: "}</strong>${esc(t(c.cause))}</div>
+              <div><strong>${STATE.lang === "zh" ? "③ 結果：" : "3. Result: "}</strong>${esc(t(c.result))}</div>
+              <div style="border-left:3px solid var(--${c.branch});"><strong>${STATE.lang === "zh" ? "④ 教訓：" : "4. Lesson: "}</strong>${esc(t(c.lesson))}</div>
+            </div>
+            <div><button type="button" class="jump-link" data-jump="${c.node}">↗ ${esc(t(NODE_MAP[c.node].label))}</button></div>
+          </article>
+        `).join("")}
+      </div>
+    `;
+    el.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { STATE.caseFilter = b.dataset.cf; renderCases(); });
+    el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jumpToNode(b.dataset.jump));
+  }
+
+  // --- View 5: Interactive Simulators ---
+  function renderCalc() {
+    const el = document.getElementById("view-calc");
+    const c = STATE.calc;
+    const amzRev = c.rev * (c.amzPct / 100);
+    const otherRev = c.rev - amzRev;
+    const poachedRev = amzRev * (c.poachPct / 100);
+    const remainAmzRev = amzRev - poachedRev;
+    const amzNetMarginPct = Math.max(0, c.gmPct - c.feePct);
+    const baseProfit = amzRev * (amzNetMarginPct / 100) + otherRev * (c.gmPct / 100);
+    const afterProfit = remainAmzRev * (amzNetMarginPct / 100) + otherRev * (c.gmPct / 100);
+    const profitDropPct = baseProfit > 0 ? Math.round(((baseProfit - afterProfit) / baseProfit) * 100) : 0;
+
+    // Zhu & Liu Risk Score
+    const r = STATE.risk;
+    let score = 10;
+    if (r.demand) score += 22;
+    if (r.multiSeller) score += 20;
+    if (r.lowShip) score += 16;
+    if (r.highPrice) score += 16;
+    if (r.highRate) score += 14;
+    if (r.useFba) score -= 22;
+    score = Math.max(5, Math.min(98, score));
+    const tier = score >= 70
+      ? { zh: "高危收割區（建議立即改做獨家套組／鎖定供應商）", en: "High Entry Risk (Shift to exclusive bundles & lock supplier deals now)" }
+      : score >= 45
+        ? { zh: "中度風險區（務必維持 FBA 並分散至長尾／多通路）", en: "Moderate Risk (Keep FBA shield & diversify into long-tail/multi-channel)" }
+        : { zh: "相對安全區（落於 Amazon 較不願自營的防禦帶）", en: "Safer Zone (Outside Amazon's typical direct-entry strike zone)" };
+    const tierCol = score >= 70 ? "var(--b4)" : score >= 45 ? "var(--b3)" : "var(--ok)";
+
+    el.innerHTML = `
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="pill pill-b4">X Fire Case (A)</span>
+            <span class="pill-ext">${esc(t(UI.mm.extBadge))}</span>
+          </div>
+          <h2 class="section-h">${STATE.lang === "zh" ? "試算 1：X Fire 單一平台依賴與被切入衝擊" : "Simulator 1: X Fire Dependency & Poaching Impact"}</h2>
+          <p style="font-size:13.5px;color:var(--muted);margin-bottom:10px;">
+            ${STATE.lang === "zh" ? "預設套入個案 2016 真實數字（總營收 $2,809k、Amazon 佔 80%、15% 佣金＋5% FBA = 20%）。拖動滑桿體驗為何 X Fire 無法承受立刻退出 Amazon：" : "Pre-loaded with 2016 case data ($2,809k revenue, 80% Amazon, 15%+5% fees). Slide to see why X Fire cannot abruptly quit Amazon:"}
+          </p>
+          <div class="calc-row">
+            <label><span>${STATE.lang === "zh" ? "Amazon 營收佔比" : "Amazon Share of Sales"}</span><span>${c.amzPct}% ($${Math.round(amzRev)}k)</span></label>
+            <input type="range" id="s_amz" min="10" max="95" value="${c.amzPct}" />
+          </div>
+          <div class="calc-row">
+            <label><span>${STATE.lang === "zh" ? "Amazon 總抽成（佣金＋FBA）" : "Amazon Fees (Commission + FBA)"}</span><span>${c.feePct}%</span></label>
+            <input type="range" id="s_fee" min="10" max="35" value="${c.feePct}" />
+          </div>
+          <div class="calc-row">
+            <label><span>${STATE.lang === "zh" ? "假設商品原始毛利率（延伸假設）" : "Assumed Product Gross Margin (Ext.)"}</span><span>${c.gmPct}%</span></label>
+            <input type="range" id="s_gm" min="25" max="60" value="${c.gmPct}" />
+          </div>
+          <div class="calc-row">
+            <label><span>${STATE.lang === "zh" ? "遭 Amazon 直採奪走 Buy Box 之比例" : "% of Amazon SKUs Poached by Amazon"}</span><span>${c.poachPct}%</span></label>
+            <input type="range" id="s_poach" min="0" max="100" value="${c.poachPct}" />
+          </div>
+          <div class="calc-out">
+            <div class="out-box">
+              <div class="out-num" style="color:var(--b4)">-$${Math.round(poachedRev)}k</div>
+              <div class="out-lbl">${STATE.lang === "zh" ? "直接蒸發營收" : "Revenue Lost"}</div>
+            </div>
+            <div class="out-box">
+              <div class="out-num" style="color:var(--b1)">$${Math.round(afterProfit)}k</div>
+              <div class="out-lbl">${STATE.lang === "zh" ? "剩餘通路毛利（原 $" + Math.round(baseProfit) + "k）" : "Remaining Profit (was $" + Math.round(baseProfit) + "k)"}</div>
+            </div>
+            <div class="out-box">
+              <div class="out-num" style="color:var(--b3)">-${profitDropPct}%</div>
+              <div class="out-lbl">${STATE.lang === "zh" ? "整體毛利衝擊幅度" : "Total Profit Hit"}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="pill pill-b3">Zhu &amp; Liu (2015)</span>
+            <span class="pill-ext">${esc(t(UI.mm.extBadge))}</span>
+          </div>
+          <h2 class="section-h">${STATE.lang === "zh" ? "試算 2：Amazon 自營切入風險雷達" : "Simulator 2: Amazon Entry Risk Radar"}</h2>
+          <p style="font-size:13.5px;color:var(--muted);margin-bottom:10px;">
+            ${STATE.lang === "zh" ? "依 Zhu & Liu (2015) 對 16.4 萬品項之實證因子設計（權重為教學延伸模型，方向完全對應原文結論），勾選某商品特徵看 Amazon 下場搶賣風險：" : "Built on Zhu & Liu's (2015) empirical predictors across 164k items (weights are an extended teaching model matching paper signs):"}
+          </p>
+          <div class="check-grid">
+            ${[
+              ["demand", { zh: "同品類需求強勁（＋風險）", en: "Strong category demand (+risk)" }],
+              ["multiSeller", { zh: "多家第三方都在賣／易向原廠進貨（＋風險）", en: "Many 3P sellers / easy sourcing (+risk)" }],
+              ["lowShip", { zh: "運費低廉、輕巧好寄（＋風險）", en: "Low shipping cost (+risk)" }],
+              ["highPrice", { zh: "商品單價相對較高（＋風險）", en: "Relatively high price (+risk)" }],
+              ["highRate", { zh: "顧客評價優良（＋風險）", en: "High customer ratings (+risk)" }],
+              ["useFba", { zh: "賣家已採用 FBA 履約（−風險！）", en: "Seller uses FBA (−risk!)" }]
+            ].map(([k, lbl]) => `
+              <label class="check-item">
+                <input type="checkbox" data-rk="${k}" ${r[k] ? "checked" : ""} />
+                <span>${esc(lbl[STATE.lang])}</span>
+              </label>
+            `).join("")}
+          </div>
+          <div style="margin-top:14px;padding:14px;border-radius:12px;background:var(--surface-2);border-left:5px solid ${tierCol};">
+            <div style="font-size:24px;font-weight:900;color:${tierCol};">${score} / 100</div>
+            <div style="font-weight:800;margin-top:3px;">${esc(tier[STATE.lang])}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    [["s_amz","amzPct"],["s_fee","feePct"],["s_gm","gmPct"],["s_poach","poachPct"]].forEach(([id, key]) => {
+      document.getElementById(id).oninput = (e) => { STATE.calc[key] = Number(e.target.value); renderCalc(); };
+    });
+    el.querySelectorAll("[data-rk]").forEach(cb => {
+      cb.onchange = () => { STATE.risk[cb.dataset.rk] = cb.checked; renderCalc(); };
+    });
+  }
+
+  // --- View 6: Tiered Quiz Mode ---
+  function renderQuiz() {
+    const el = document.getElementById("view-quiz");
+    const lvCounts = [1, 2, 3].map(lv => {
+      const qs = QUIZ_DATA.filter(q => q.lv === lv);
+      const ok = qs.filter(q => STATE.quizStatus[q.id] === "ok").length;
+      return { lv, total: qs.length, ok };
+    });
+    const totalOk = Object.values(STATE.quizStatus).filter(v => v === "ok").length;
+    const totalAgain = Object.values(STATE.quizStatus).filter(v => v === "again").length;
+
+    let list = QUIZ_DATA.slice();
+    if (STATE.quizFilter !== "all") list = list.filter(q => q.lv === Number(STATE.quizFilter));
+    if (STATE.quizMissedOnly) list = list.filter(q => STATE.quizStatus[q.id] === "again");
+
+    const lvNames = {
+      1: { zh: "Lv1 記憶辨識", en: "Lv1 Recall" },
+      2: { zh: "Lv2 理解因果", en: "Lv2 Causal" },
+      3: { zh: "Lv3 應用評論", en: "Lv3 Apply & Critique" }
+    };
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="quiz-stats">
+          <div>
+            <strong style="font-size:16px;">${STATE.lang === "zh" ? "測驗模式進度：" : "Quiz Progress: "} ${totalOk} / ${QUIZ_DATA.length}</strong>
+            <div style="font-size:13px;color:var(--muted);margin-top:3px;">
+              ${lvCounts.map(x => `${esc(lvNames[x.lv][STATE.lang])}: ${x.ok}/${x.total}`).join(" ｜ ")}
+              ${totalAgain ? ` ｜ <strong style="color:var(--warn)">${STATE.lang === "zh" ? "待重練：" : "Review: "}${totalAgain}</strong>` : ""}
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+              ${STATE.lang === "zh" ? "註：作答進度僅儲存在本機瀏覽器（localStorage），更換裝置不會同步。" : "Note: Progress is saved locally in this browser only and does not sync across devices."}
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn btn-sm ${STATE.quizMissedOnly ? "btn-warn" : ""}" id="qMissedBtn">
+              ${STATE.lang === "zh" ? `只練「再練」題 (${totalAgain})` : `Practice Missed (${totalAgain})`}
+            </button>
+            <button type="button" class="btn btn-sm" id="qResetBtn">${STATE.lang === "zh" ? "重設進度" : "Reset"}</button>
+          </div>
+        </div>
+        <div class="filter-bar" style="margin-bottom:0;">
+          ${[["all", { zh: "全部 (14)", en: "All (14)" }], ["1", lvNames[1]], ["2", lvNames[2]], ["3", lvNames[3]]].map(([k, lbl]) => `
+            <button type="button" class="btn btn-sm filter-btn ${STATE.quizFilter === k ? "active" : ""}" data-qf="${k}">${esc(lbl[STATE.lang])}</button>
+          `).join("")}
+        </div>
+      </div>
+
+      ${list.length === 0 ? `<div class="card" style="text-align:center;color:var(--muted);">${STATE.lang === "zh" ? "目前沒有標記「再練」的題目！點上方按鈕可切回全部題目。" : "No items marked for review! Click the button above to view all questions."}</div>` : ""}
+
+      ${list.map((q, idx) => {
+        const rev = !!STATE.quizRevealed[q.id];
+        const st = STATE.quizStatus[q.id];
+        const lvCol = q.lv === 1 ? "b2" : q.lv === 2 ? "b1" : "b4";
+        return `
+          <div class="q-card" id="qcard-${q.id}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <span class="pill pill-${lvCol}">${esc(lvNames[q.lv][STATE.lang])} · #${idx + 1}</span>
+              ${st === "ok" ? `<span class="pill" style="background:rgba(22,163,74,0.14);color:var(--ok);">✓ ${STATE.lang === "zh" ? "已掌握" : "Got It"}</span>` : st === "again" ? `<span class="pill" style="background:rgba(234,88,12,0.14);color:var(--warn);">↻ ${STATE.lang === "zh" ? "再練" : "Review"}</span>` : ""}
+            </div>
+            <div style="font-weight:800;font-size:15.5px;">${esc(t(q.q))}</div>
+            ${q.opts ? `
+              <div class="q-opts">
+                ${q.opts.map((op, oi) => `
+                  <button type="button" class="q-opt ${STATE.quizChosen[q.id] === oi ? "selected" : ""}" data-qopt="${q.id}:${oi}">${esc(t(op))}</button>
+                `).join("")}
+              </div>
+            ` : ""}
+            <div class="q-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-reveal="${q.id}">${rev ? (STATE.lang === "zh" ? "隱藏答案" : "Hide Answer") : (STATE.lang === "zh" ? "顯示答案" : "Show Answer")}</button>
+              ${rev ? `
+                <button type="button" class="btn btn-sm btn-ok" data-rate="${q.id}:ok">✓ ${STATE.lang === "zh" ? "答對" : "Got It"}</button>
+                <button type="button" class="btn btn-sm btn-warn" data-rate="${q.id}:again">↻ ${STATE.lang === "zh" ? "再練" : "Review Again"}</button>
+              ` : ""}
+              <button type="button" class="jump-link" style="margin-left:auto;" data-jump="${q.node}">↗ ${esc(t(NODE_MAP[q.node].label))}</button>
+            </div>
+            <div class="q-ans ${rev ? "show" : ""}">${t(q.ans)}</div>
+          </div>
+        `;
+      }).join("")}
+    `;
+
+    el.querySelectorAll("[data-qf]").forEach(b => b.onclick = () => { STATE.quizFilter = b.dataset.qf; renderQuiz(); });
+    document.getElementById("qMissedBtn").onclick = () => { STATE.quizMissedOnly = !STATE.quizMissedOnly; renderQuiz(); };
+    document.getElementById("qResetBtn").onclick = () => { STATE.quizStatus = {}; STATE.quizRevealed = {}; STATE.quizChosen = {}; STATE.quizMissedOnly = false; saveQuiz(); renderQuiz(); };
+    el.querySelectorAll("[data-qopt]").forEach(b => b.onclick = () => {
+      const [qid, oi] = b.dataset.qopt.split(":");
+      STATE.quizChosen[qid] = Number(oi);
+      renderQuiz();
+    });
+    el.querySelectorAll("[data-reveal]").forEach(b => b.onclick = () => {
+      const qid = b.dataset.reveal;
+      STATE.quizRevealed[qid] = !STATE.quizRevealed[qid];
+      renderQuiz();
+    });
+    el.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
+      const [qid, val] = b.dataset.rate.split(":");
+      STATE.quizStatus[qid] = val;
+      saveQuiz();
+      renderQuiz();
+    });
+    el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jumpToNode(b.dataset.jump));
+  }
+
+  // --- View 7: Glossary ---
+  function renderGlossary() {
+    const el = document.getElementById("view-glossary");
+    const groups = ["b1", "b2", "b3", "b4"];
+    el.innerHTML = groups.map(b => {
+      const items = GLOSSARY_DATA.filter(g => g.b === b);
+      return `
+        <div style="margin-bottom:20px;">
+          <div style="margin-bottom:10px;"><span class="pill pill-${b}" style="font-size:13.5px;padding:4px 12px;">${esc(t(UI.branches[b]))}</span></div>
+          <div class="gloss-grid">
+            ${items.map(g => `
+              <div class="gloss-card" style="border-top:3px solid var(--${b});">
+                <div class="gloss-term">${esc(g.term.zh)}</div>
+                <div class="gloss-en">${esc(g.term.en)}</div>
+                <p style="font-size:14.5px;margin-bottom:8px;">${esc(t(g.def))}</p>
+                <div style="font-size:13.5px;padding:8px 10px;border-radius:8px;background:rgba(139,92,246,0.07);border-left:3px solid #7c3aed;margin-bottom:8px;">
+                  <span class="pill-ext">${esc(t(UI.mm.extBadge))}</span>
+                  <strong> ${esc(t(UI.mm.plain))}：</strong>${esc(t(g.plain))}
+                </div>
+                <button type="button" class="jump-link" data-jump="${g.node}">↗ ${esc(t(NODE_MAP[g.node].label))}</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+    el.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => jumpToNode(b.dataset.jump));
+  }
+
+  // --- Global Bilingual Search ---
+  function buildSearchCorpus() {
+    const items = [];
+    Object.values(NODE_MAP).forEach(n => {
+      items.push({
+        type: { zh: "心智圖節點", en: "Mind Map Node" },
+        title: n.label,
+        hay: [n.label.zh, n.label.en, n.cause.zh, n.cause.en, n.point.zh, n.point.en, n.effect.zh, n.effect.en, n.plain?.zh, n.plain?.en].join(" ").toLowerCase(),
+        snip: n.point,
+        go: () => jumpToNode(n.id)
+      });
+    });
+    CAUSAL_DATA.forEach(g => g.steps.forEach(s => {
+      items.push({
+        type: { zh: `因果主線 Step ${s.n}`, en: `Causal Step ${s.n}` },
+        title: s.title,
+        hay: [s.title.zh, s.title.en, s.because.zh, s.because.en, s.so.zh, s.so.en].join(" ").toLowerCase(),
+        snip: s.so,
+        go: () => { switchTab("causal"); }
+      });
+    }));
+    CASES_DATA.forEach(c => {
+      items.push({
+        type: { zh: "案例背景", en: "Case" },
+        title: c.title,
+        hay: [c.title.zh, c.title.en, c.bg.zh, c.bg.en, c.event.zh, c.event.en, c.lesson.zh, c.lesson.en].join(" ").toLowerCase(),
+        snip: c.lesson,
+        go: () => { STATE.caseFilter = "all"; switchTab("cases"); }
+      });
+    });
+    GLOSSARY_DATA.forEach(g => {
+      items.push({
+        type: { zh: "名詞解釋", en: "Glossary" },
+        title: { zh: `${g.term.zh} (${g.term.en})`, en: `${g.term.en} (${g.term.zh})` },
+        hay: [g.term.zh, g.term.en, g.def.zh, g.def.en, g.plain.zh, g.plain.en].join(" ").toLowerCase(),
+        snip: g.def,
+        go: () => switchTab("glossary")
+      });
+    });
+    QUIZ_DATA.forEach(q => {
+      items.push({
+        type: { zh: `問答 Lv${q.lv}`, en: `Quiz Lv${q.lv}` },
+        title: q.q,
+        hay: [q.q.zh, q.q.en, q.ans.zh, q.ans.en].join(" ").toLowerCase(),
+        snip: q.q,
+        go: () => { STATE.quizFilter = "all"; STATE.quizMissedOnly = false; switchTab("quiz"); }
+      });
+    });
+    return items;
+  }
+  const CORPUS = buildSearchCorpus();
+
+  const searchInput = document.getElementById("globalSearch");
+  const searchBox = document.getElementById("searchResults");
+  const searchWrap = document.getElementById("searchWrap");
+
+  function runSearch() {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!q) { searchBox.classList.remove("open"); return; }
+    const hits = CORPUS.filter(it => it.hay.includes(q)).slice(0, 10);
+    if (!hits.length) {
+      searchBox.innerHTML = `<div style="padding:12px;font-size:13.5px;color:var(--muted);">${esc(t(UI.noSearch))}</div>`;
+    } else {
+      searchBox.innerHTML = hits.map((h, i) => `
+        <button type="button" class="sr-item" data-sidx="${i}">
+          <div class="sr-meta">${esc(t(h.type))}</div>
+          <div class="sr-title">${esc(t(h.title))}</div>
+          <div class="sr-snip">${esc(t(h.snip)).slice(0, 72)}...</div>
+        </button>
+      `).join("");
+      searchBox.querySelectorAll("[data-sidx]").forEach(btn => {
+        btn.onclick = () => {
+          hits[Number(btn.dataset.sidx)].go();
+          searchBox.classList.remove("open");
+          searchWrap.classList.remove("mobile-open");
+        };
+      });
+    }
+    searchBox.classList.add("open");
+  }
+
+  searchInput.addEventListener("input", runSearch);
+  document.getElementById("searchToggleBtn").onclick = () => {
+    searchWrap.classList.toggle("mobile-open");
+    if (searchWrap.classList.contains("mobile-open")) searchInput.focus();
+  };
+  document.addEventListener("click", (e) => {
+    if (!searchWrap.contains(e.target)) {
+      searchBox.classList.remove("open");
+      searchWrap.classList.remove("mobile-open");
+    }
+  });
+
+  // Language toggle (re-render only, NEVER reset expand/select/quiz state!)
+  document.getElementById("langBtn").onclick = () => {
+    STATE.lang = STATE.lang === "zh" ? "en" : "zh";
+    document.documentElement.lang = STATE.lang === "zh" ? "zh-Hant" : "en";
+    renderChrome();
+    renderCurrentView();
+    if (searchInput.value.trim()) runSearch();
+  };
+
+  function renderCurrentView() {
+    if (STATE.tab === "overview") renderOverview();
+    else if (STATE.tab === "mindmap") renderMindMap();
+    else if (STATE.tab === "causal") renderCausal();
+    else if (STATE.tab === "cases") renderCases();
+    else if (STATE.tab === "calc") renderCalc();
+    else if (STATE.tab === "quiz") renderQuiz();
+    else if (STATE.tab === "glossary") renderGlossary();
+  }
+
+  // Theme change redraw
+  window.addEventListener("themechange", () => { if (STATE.tab === "mindmap") drawSvgTree(); });
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (STATE.tab === "mindmap") drawSvgTree();
+    });
+  }
+
+  // Hash routing init
+  window.addEventListener("hashchange", () => {
+    const h = location.hash.replace(/^#/, "");
+    if (h && h !== STATE.tab) switchTab(h, false);
+  });
+
+  const initialHash = location.hash.replace(/^#/, "") || "overview";
+  switchTab(initialHash, false);
+})();
+</script>
+</body>
+</html>
